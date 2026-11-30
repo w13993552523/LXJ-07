@@ -8,6 +8,74 @@ function sourceValue(value) {
  return value == null || value === '' ? '—' : value;
 }
 
+const returnTypes={1:'退款退货',2:'退款不退货',3:'家享卡退货',4:'职能退货'};
+const returnStatuses={
+ 1:'待发送',2:'待仓库审批',3:'仓库同意，待仓库收货',4:'仓库拒绝',
+ 5:'仓库同意，已收货退款',6:'同意，已退款',7:'同意，已补偿',8:'同意，已退款+补偿',
+ 9:'品质异常驳回状态',10:'职能退货待发送',11:'职能退货待门店审批',
+ 12:'职能退货门店已同意，SAP处理中',13:'职能退货门店已驳回',
+ 14:'职能退货门店已同意，推送SAP失败',15:'职能退货SAP处理完成'
+};
+const includedReturnStatuses=new Set(['5','6','7','8','15']);
+
+function returnStatusCode(value) {
+ const text=String(value??'').trim();
+ if(Object.hasOwn(returnStatuses,text))return text;
+ const normalize=label=>label.replace(/[,，.。\s]/g,'');
+ return Object.keys(returnStatuses).find(code=>normalize(returnStatuses[code])===normalize(text));
+}
+
+function storeDemoGuid(group,index) {
+ return `00000000-0000-4000-${group}-${String(index+1).padStart(12,'0')}`;
+}
+
+function appendReturnDemoRows(rows,sourceRevision) {
+ if(rows.some(row=>returnStatusCode(row['处理状态'])))return;
+ rows.push(...['5','6','7','8','15','3'].map((status,i)=>{
+  const order='DEMO-TH-'+String(i+1).padStart(4,'0');
+  const date='2026-11-'+(29-i);
+  const record={_key:'return-demo-'+i,_sourceSample:true,_sourceRevision:sourceRevision,
+   guid:storeDemoGuid('8001',i),'更新时间':date+' 18:00:00','确认时间':date+' 17:30:00',
+   '删除标识':'N','采购凭证号':'DEMO-PO-'+(1001+i),'退货单号':order,'退货日期':date,
+   'SAP退货交货单号':status==='3'?'—':'DEMO-SAP-TH-'+(1001+i),
+   '退货类型':status==='15'?4:(i%3)+1,'处理状态':status,'门店编码':String(5141+i),'创建时间':date+' 10:00:00'};
+  record._sourceTabs={'退货明细':[{
+   '退货单号':order,'门店编码':record['门店编码'],'门店名称':storeNames[i],
+   '退货原因编码':'DEMO-TH-R01','退货原因':'演示退货','退货单位编码':'KG','实退量':'2.5000',
+   '发货仓编码':'DEMO-WH-01','发货仓名称':'演示仓储','门店备注':'演示数据','更新时间':record['更新时间']
+  }]};
+  return record;
+ }));
+}
+
+function lossDemoFields(i,dish=i%2===1) {
+ const item=i%6,reason=i%3;
+ return {
+  guid:storeDemoGuid('8002',i),
+  '损耗品项编码':String((dish?600000:100000)+item),
+  '损耗品项名称':(dish?dishNames:materialNames)[item],
+  '营业时段':['早餐','午餐','晚餐'][reason],
+  '损耗原因编码':['LOSS-01','LOSS-02','LOSS-03'][reason],
+  '损耗原因':['临期报废','备餐剩余','包装破损'][reason],
+  '规格1编码':dish?'PORTION':'KG',
+  '规格1损耗量':dish?String(1+i%5):((1+i%5)/2).toFixed(4)
+ };
+}
+
+function normalizeLossRecord(row) {
+ const aliases={guid:'记录标识','损耗日期':'损耗发生日期','损耗品项编码':'损耗物料编码',
+  '损耗品项名称':'损耗物料名称','规格1损耗量':'损耗数量','更新时间':'最后更新时间','创建时间':'创建日期'};
+ for(const [field,legacy] of Object.entries(aliases)){
+  if(sourceValue(row[field])==='—'&&sourceValue(row[legacy])!=='—')row[field]=row[legacy];
+ }
+ const index=!row._sourceSample&&/^loss-(\d+)$/.exec(row._key);
+ if(!index)return;
+ const demo=lossDemoFields(Number(index[1]),/菜品损耗|成品损耗/.test(row['损耗类型']));
+ for(const [field,value] of Object.entries(demo)){
+  if(sourceValue(row[field])==='—')row[field]=value;
+ }
+}
+
 function transferListRows(orders) {
  return orders.flatMap(({_sourceTabs, _sourceDetailRefs, ...order})=>{
   const lines=_sourceTabs?.['调拨物料'];
@@ -61,6 +129,19 @@ function nameFromBusinessCode(kind, code, demo) {
 
 function businessFieldValue(p, fields, record, label) {
  const existing=sourceValue(record[label]);
+ if(p.id==='return'){
+  if(label==='guid'&&existing==='—')return sourceValue(record['记录标识']);
+  if(label==='发货仓'&&existing==='—')return sourceValue(record['发货仓编码']);
+  if(label==='退货类型'&&Object.hasOwn(returnTypes,existing))return `${existing} · ${returnTypes[existing]}`;
+  if(label==='处理状态'){
+   const code=returnStatusCode(existing);
+   return code?`${code} · ${returnStatuses[code]}`:existing;
+  }
+  if(label==='删除标识'){
+   const key=String(existing).trim().toUpperCase();
+   return key==='N'?'N · 未删除':key==='Y'?'Y · 删除':existing;
+  }
+ }
  if(['material','dish'].includes(p.id))return existing;
  const pair=businessNamePairs().find(([,name,codes])=>name===label&&codes.some(code=>fields.some(f=>f.name===code)));
  if(!pair)return existing;
