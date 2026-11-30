@@ -51,7 +51,7 @@ function options(name,page){
  if(name==='告警字段')return ['记录温度','采集时间','生产日期','整体数据集'];
  if(name==='告警条件')return ['大于','小于','等于','不等于','大于等于（≥）','小于等于（≤）','为空','不为空','包含','不包含'];
  if(name.includes('入库单类型'))return ['采购入库','调拨入库','退货入库'];
- if(name==='退货类型')return ['退款退货','退款不退货','家享卡退货','职能退货'];
+ if(name==='退货类型')return Object.values(returnTypes);
  if(name==='退货单类型')return ['正常退货单','OA 品质异常退货单'];
  if(name.includes('损耗类型'))return ['原料损耗','菜品损耗'];
  if(name==='配送类型'||name.includes('配送方式'))return ['ZC＝整车','ZT＝自提','KD＝快递'];
@@ -65,6 +65,10 @@ function options(name,page){
 }
 function sample(name,i,p){
  const j=i%6,n=i+1,code=String(n).padStart(4,'0');
+ if(p.id==='loss'){
+  const fields=lossDemoFields(i);
+  if(Object.hasOwn(fields,name))return fields[name];
+ }
  if(p.id==='reverse'&&name==='溯源报告编码')return 'DR20260928'+code;
  if(name==='关联菜品报告编码')return 'DR20260928'+code;
  if(name==='半成品编码')return '30000'+j;
@@ -204,6 +208,8 @@ function records(p){
  if(p.id==='dish-display')dataStore[p.id].forEach(r=>r['关联原料数量']=dishMaterialRelations(r).length);
  if(p.id==='feedback'){ensureFeedbackExample(dataStore[p.id]);dataStore[p.id].forEach(normalizeFeedback);}
  if(p.id==='complaint')dataStore[p.id].forEach(normalizeComplaint);
+ if(p.id==='return')appendReturnDemoRows(dataStore[p.id],sourceRevision);
+ if(p.id==='loss')dataStore[p.id].forEach(normalizeLossRecord);
  return dataStore[p.id];
 }
 function page(){return PAGES.find(p=>p.id===state.page)||PAGES[0]}
@@ -215,8 +221,7 @@ function displayTerms(value,p=page()){
  return text.replace(/成品(编码|名称)（SAP物料\1）/g,`${item}$1（SAP）`)
   .replace(/成品物料|半成品|原材料|物料|商品|货品/g,'原料')
   .replace(/成品|产品(?=编码|名称|分类|标签)/g,item)
-  .replace(/产品品类/g,'品类').replace(/产品管理/g,'原料与菜品管理')
-  .replace(/损耗品项名称/g,'原料或菜品名称');
+  .replace(/产品品类/g,'品类').replace(/产品管理/g,'原料与菜品管理');
 }
 function matchesDisplayText(value,query,exact=false,p=page()){
  const actual=displayTerms(value,p),expected=displayTerms(query,p);
@@ -279,7 +284,8 @@ function tableHTML(p,rows,fields=p.columns,main=false){
  const hasAction=fields.some(f=>f.name==='操作');
  const ff=main&&!hasAction&&p.uiActions.length&&p.showActionColumn!==false?[...fields,{name:'操作'}]:fields;
  const all=main?dataStore[p.id]:null;
- return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" title="${esc(f.description||f.note||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&(p.id==='public-report'?f.name==='消费者溯源报告编码':i===0)&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
+ const linkColumn=p.id==='public-report'?'消费者溯源报告编码':p.linkColumn||ff[0]?.name;
+ return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" title="${esc(f.description||f.note||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&f.name===linkColumn&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
 }
 function control(f,v='',readonly=false,scope='filter'){
  const name=f.name,opts=options(name,page());
@@ -295,6 +301,7 @@ function filteredRows(p){
  const detailFilters=p.filters.filter(f=>f.detailField&&state.filters[f.name]);
  const listFilters=Object.entries(state.filters).filter(([name])=>!detailFilters.some(f=>f.name===name));
  return records(p).filter(r=>{
+  if(p.id==='return'&&!includedReturnStatuses.has(returnStatusCode(r['处理状态'])))return false;
   if(detailFilters.length&&!subRows(p.tabs[0],r).some(line=>detailFilters.every(f=>{
    const value=String(line[f.detailField]??'');
    const query=state.filters[f.name];

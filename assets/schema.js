@@ -5162,15 +5162,6 @@ window.PAGES = [
             "name": "有效期至"
           },
           {
-            "name": "生产商名称"
-          },
-          {
-            "name": "外检报告"
-          },
-          {
-            "name": "产品标签"
-          },
-          {
             "name": "供应商资质附件"
           },
           {
@@ -7955,21 +7946,6 @@ window.PAGES = [
         "match": "精准查询"
       },
       {
-        "name": "门店名称",
-        "type": "input",
-        "match": "模糊查询"
-      },
-      {
-        "name": "发货仓编码",
-        "type": "input",
-        "match": "精准查询"
-      },
-      {
-        "name": "退货原因",
-        "type": "input",
-        "match": "精准查询"
-      },
-      {
         "name": "更新时间区间",
         "type": "时间段",
         "match": "精准查询",
@@ -7978,34 +7954,40 @@ window.PAGES = [
     ],
     "columns": [
       {
+        "name": "guid"
+      },
+      {
+        "name": "更新时间"
+      },
+      {
+        "name": "确认时间"
+      },
+      {
+        "name": "删除标识"
+      },
+      {
+        "name": "采购凭证号"
+      },
+      {
         "name": "退货单号"
+      },
+      {
+        "name": "退货日期"
+      },
+      {
+        "name": "SAP退货交货单号"
+      },
+      {
+        "name": "退货类型"
+      },
+      {
+        "name": "处理状态"
       },
       {
         "name": "门店编码"
       },
       {
-        "name": "门店名称"
-      },
-      {
-        "name": "退货原因编码"
-      },
-      {
-        "name": "退货原因"
-      },
-      {
-        "name": "发货仓编码"
-      },
-      {
-        "name": "发货仓名称"
-      },
-      {
-        "name": "明细行数"
-      },
-      {
-        "name": "门店备注"
-      },
-      {
-        "name": "更新时间"
+        "name": "创建时间"
       },
       {
         "name": "操作"
@@ -8015,21 +7997,16 @@ window.PAGES = [
       {
         "name": "退货明细",
         "mode": "table",
+        "search": false,
         "fields": [
-          {
-            "name": "退货单号"
-          },
-          {
-            "name": "门店编码"
-          },
-          {
-            "name": "门店名称"
-          },
           {
             "name": "退货原因编码"
           },
           {
             "name": "退货原因"
+          },
+          {
+            "name": "退货单号"
           },
           {
             "name": "退货单位编码"
@@ -8038,10 +8015,13 @@ window.PAGES = [
             "name": "实退量"
           },
           {
-            "name": "发货仓编码"
+            "name": "发货仓"
           },
           {
             "name": "发货仓名称"
+          },
+          {
+            "name": "门店编码"
           },
           {
             "name": "门店备注"
@@ -8055,19 +8035,22 @@ window.PAGES = [
     ],
     "actions": [
       {
-        "name": "详情",
-        "description": "抽屉展示实收的各个物料子表\n子表字段如下：\n序号\n退货门店\n所属退货单号\n货品编码\n发货仓编码\n发货仓名称\n实际退货数量（最多保留 4 位小数）\n退货计量\n货品生产日期\n关联的收货单号\n货品批次号\n退货原因（描述）\n门店备注\n创建时间\n供应商",
+        "name": "查看",
+        "description": "打开当前退货单详情，查看退货单基本信息和退货明细。",
         "note": "源记录只读"
       }
     ],
     "form": [],
-    "rules": [],
-    "description": "按退货单查看门店、退货原因和发货仓，并在详情核对各行实退数量。",
+    "rules": [
+      "仅展示处理状态为 5、6、7、8、15 的退货单。"
+    ],
+    "description": "仅展示处理状态为 5、6、7、8、15 的门店退货单。",
     "uiActions": [
       "查看"
     ],
     "detailMode": "drawer",
-    "detailFields": []
+    "detailFields": [],
+    "linkColumn": "退货单号"
   },
   {
     "id": "loss",
@@ -8079,12 +8062,6 @@ window.PAGES = [
       884
     ],
     "filters": [
-      {
-        "name": "损耗单号",
-        "type": "input",
-        "default": "/",
-        "match": "精准查询"
-      },
       {
         "name": "损耗类型",
         "type": "下拉列表",
@@ -8098,99 +8075,61 @@ window.PAGES = [
         "match": "精准查询"
       },
       {
-        "name": "发生日期",
+        "name": "损耗日期",
         "type": "时间段",
         "default": "全部",
-        "match": "闭合区间"
+        "match": "闭合区间",
+        "field": "损耗日期"
       }
     ],
     "columns": [
       {
-        "name": "损耗单号",
-        "description": "真实凭证类型和标识",
-        "note": ""
+        "name": "guid"
       },
       {
-        "name": "门店编码",
-        "description": "",
-        "note": ""
+        "name": "损耗日期"
       },
       {
-        "name": "门店名称",
-        "description": "",
-        "note": ""
+        "name": "损耗品项编码"
       },
       {
-        "name": "损耗品项名称",
-        "description": "",
-        "note": ""
+        "name": "损耗品项名称"
       },
       {
-        "name": "损耗类型",
-        "description": "1＝半成品损耗，2＝成品损耗，3＝货品损耗",
-        "note": ""
+        "name": "损耗类型"
       },
       {
-        "name": "损耗发生日期",
-        "description": "",
-        "note": ""
+        "name": "营业时段"
       },
       {
-        "name": "损耗原因",
-        "description": "",
-        "note": ""
+        "name": "损耗原因编码"
       },
       {
-        "name": "创建日期",
-        "description": "",
-        "note": ""
+        "name": "损耗原因"
       },
       {
-        "name": "最后更新时间",
-        "description": "",
-        "note": ""
+        "name": "规格1编码"
       },
       {
-        "name": "操作",
-        "description": "",
-        "note": ""
+        "name": "规格1损耗量"
+      },
+      {
+        "name": "门店编码"
+      },
+      {
+        "name": "更新时间"
+      },
+      {
+        "name": "创建时间"
       }
     ],
-    "tabs": [
-      {
-        "name": "损耗物料",
-        "mode": "table",
-        "fields": [
-          {
-            "name": "序号"
-          },
-          {
-            "name": "损耗物料编码"
-          },
-          {
-            "name": "损耗物料名称"
-          },
-          {
-            "name": "损耗数量"
-          }
-        ],
-        "note": ""
-      }
-    ],
-    "actions": [
-      {
-        "name": "详情",
-        "description": "抽屉展示实收的各个物料子表\n子表字段如下：\n序号\n损耗物料编码\n损耗物料名称\n损耗数量",
-        "note": "源记录只读"
-      }
-    ],
+    "tabs": [],
+    "actions": [],
     "form": [],
     "rules": [],
-    "description": "汇总门店损耗报废相关可用业务凭证",
-    "uiActions": [
-      "查看"
-    ],
-    "detailMode": "drawer"
+    "description": "按损耗品项查看门店报废损耗记录。",
+    "uiActions": [],
+    "listOnly": true
   },
   {
     "id": "transfer",
