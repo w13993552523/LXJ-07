@@ -210,6 +210,7 @@ function records(p){
  if(p.id==='complaint')dataStore[p.id].forEach(normalizeComplaint);
  if(p.id==='return')appendReturnDemoRows(dataStore[p.id],sourceRevision);
  if(p.id==='loss')dataStore[p.id].forEach(normalizeLossRecord);
+ if(p.id==='warehouse-out')dataStore[p.id].forEach(normalizeWarehouseOutboundRecord);
  return dataStore[p.id];
 }
 function page(){return PAGES.find(p=>p.id===state.page)||PAGES[0]}
