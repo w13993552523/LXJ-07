@@ -77,8 +77,7 @@ function normalizeLossRecord(row) {
 }
 
 function normalizeWarehouseOutboundRecord(row) {
- const aliases={'批次号':'批次','货主编码':'货主','仓库名称':'仓库',
-  '总数':'送货总量','0价值数量':'零价值数量'};
+ const aliases={'批次号':'批次','货主编码':'货主','仓库名称':'仓库'};
  for(const [field,alias] of Object.entries(aliases)){
   if(sourceValue(row[field])==='—'&&sourceValue(row[alias])!=='—')row[field]=row[alias];
  }
