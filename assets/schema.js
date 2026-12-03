@@ -4928,6 +4928,7 @@ window.PAGES = [
       },
       {
         "name": "SRM供应商编码",
+        "label": "SRM供应商ID",
         "type": "input",
         "match": "精准查询"
       },
@@ -4952,7 +4953,8 @@ window.PAGES = [
         "name": "SAP供应商编码"
       },
       {
-        "name": "SRM供应商编码"
+        "name": "SRM供应商编码",
+        "label": "SRM供应商ID"
       },
       {
         "name": "供应商名称"
@@ -5987,10 +5989,10 @@ window.PAGES = [
         "name": "央厨收货明细",
         "mode": "table",
         "searchFields": [
-          "物料名称",
-          "物料编码"
+          "物料编码",
+          "物料名称"
         ],
-        "searchPlaceholder": "原料名称 / 原料编码",
+        "searchPlaceholder": "原料编码 / 原料名称",
         "fields": [
           {
             "name": "收货单号"
@@ -6152,10 +6154,10 @@ window.PAGES = [
         "name": "投料明细",
         "mode": "table",
         "searchFields": [
-          "物料名称",
-          "物料编码"
+          "物料编码",
+          "物料名称"
         ],
-        "searchPlaceholder": "原料名称 / 原料编码",
+        "searchPlaceholder": "原料编码 / 原料名称",
         "fields": [
           {
             "name": "生产订单号"
@@ -6358,18 +6360,6 @@ window.PAGES = [
         "match": "模糊查询"
       },
       {
-        "name": "承运商编码",
-        "type": "input",
-        "default": "/",
-        "match": "精准查询"
-      },
-      {
-        "name": "承运商名称",
-        "type": "input",
-        "default": "/",
-        "match": "模糊查询"
-      },
-      {
         "name": "状态",
         "type": "下拉列表",
         "default": "全部",
@@ -6389,16 +6379,6 @@ window.PAGES = [
       },
       {
         "name": "司机性质",
-        "description": "",
-        "note": ""
-      },
-      {
-        "name": "承运商编码",
-        "description": "",
-        "note": ""
-      },
-      {
-        "name": "承运商",
         "description": "",
         "note": ""
       },
@@ -7176,7 +7156,11 @@ window.PAGES = [
       {
         "name": "门店售卖菜单",
         "mode": "table",
-        "search": false,
+        "searchFields": [
+          "菜品编码",
+          "菜品名称"
+        ],
+        "searchPlaceholder": "菜品编码 / 菜品名称",
         "fields": [
           {
             "name": "菜品ID",
@@ -7548,6 +7532,11 @@ window.PAGES = [
       {
         "name": "实收物料",
         "mode": "table",
+        "searchFields": [
+          "物料编码",
+          "物料名称"
+        ],
+        "searchPlaceholder": "原料编码 / 原料名称",
         "fields": [
           {
             "name": "排序号"
