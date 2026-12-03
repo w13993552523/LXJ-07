@@ -286,7 +286,7 @@ function tableHTML(p,rows,fields=p.columns,main=false){
  const ff=main&&!hasAction&&p.uiActions.length&&p.showActionColumn!==false?[...fields,{name:'操作'}]:fields;
  const all=main?dataStore[p.id]:null;
  const linkColumn=p.id==='public-report'?'消费者溯源报告编码':p.linkColumn||ff[0]?.name;
- return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" title="${esc(f.description||f.note||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&f.name===linkColumn&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
+ return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" title="${esc(f.description||f.note||f.label||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&f.name===linkColumn&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
 }
 function control(f,v='',readonly=false,scope='filter'){
  const name=f.name,opts=options(name,page());
@@ -295,9 +295,9 @@ function control(f,v='',readonly=false,scope='filter'){
  if(/时间段|时间点|日期区间/.test(f.type||'')&&scope==='filter')return /段|区间/.test(f.type)?`<div class="date-range"><input type="date" ${attr} data-part="start" value="${esc(v?.start||'')}" aria-label="${esc(name)}开始"><span class="muted">至</span><input type="date" ${attr} data-part="end" value="${esc(v?.end||'')}" aria-label="${esc(name)}结束"></div>`:`<input type="date" ${attr} value="${esc(v)}">`;
  if(isSel){let oo=opts.length?opts:[...new Set(records(page()).flatMap(r=>hasTemplateCoverage(page())?r[name]??[]:[r[name]]).filter(x=>x&&x!=='—'))];if(v&&typeof v==='string'&&!oo.includes(v))oo=[v,...oo];return `<select ${attr} ${/多选/.test(f.type||'')?'multiple':''}><option value="">${scope==='filter'?'全部':'请选择'}</option>${oo.map(o=>`<option ${v===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`}
  if(/说明|备注|变更说明/.test(name)&&scope==='form')return `<textarea ${attr} maxlength="${name==='配置说明'?100:500}" placeholder="请输入${esc(name)}">${esc(v)}</textarea>`;
- return `<input ${attr} ${readonly?'readonly':''} type="${/时间/.test(name)&&scope==='form'&&name!=='告警时间'?'datetime-local':/天数|数量|最佳赏味期/.test(name)?'number':'text'}" ${name==='配置名称'?'maxlength="20"':''} value="${esc(/时间/.test(name)&&scope==='form'&&name!=='告警时间'?String(v).replace(' ','T'):v==='—'?'':v)}" placeholder="${esc(f.placeholder||'请输入'+name)}" autocomplete="off">`;
+ return `<input ${attr} ${readonly?'readonly':''} type="${/时间/.test(name)&&scope==='form'&&name!=='告警时间'?'datetime-local':/天数|数量|最佳赏味期/.test(name)?'number':'text'}" ${name==='配置名称'?'maxlength="20"':''} value="${esc(/时间/.test(name)&&scope==='form'&&name!=='告警时间'?String(v).replace(' ','T'):v==='—'?'':v)}" placeholder="${esc(f.placeholder||'请输入'+(f.label||name))}" autocomplete="off">`;
 }
-function filtersHTML(p){const visible=state.expanded?p.filters:p.filters.slice(0,6);return `<section class="panel filters"><form id="filters-form"><div class="filter-grid">${visible.map(f=>`<div class="field"><label for="f-${esc(f.name)}">${esc(f.name)}</label>${control(f,state.filters[f.name]||'')}</div>`).join('')}</div><div class="filter-footer">${ibtn('搜索','search','search','primary','type="submit"')}${btn('重置','reset','info','type="button"')}${p.filters.length>6?btn(state.expanded?'收起 ∧':'展开 ∨','expand','text','type="button"'):''}<span class="hint">${p.filters.length} 项查询条件 · 按更新时间倒序</span></div></form></section>`}
+function filtersHTML(p){const visible=state.expanded?p.filters:p.filters.slice(0,6);return `<section class="panel filters"><form id="filters-form"><div class="filter-grid">${visible.map(f=>`<div class="field"><label for="f-${esc(f.name)}">${esc(f.label||f.name)}</label>${control(f,state.filters[f.name]||'')}</div>`).join('')}</div><div class="filter-footer">${ibtn('搜索','search','search','primary','type="submit"')}${btn('重置','reset','info','type="button"')}${p.filters.length>6?btn(state.expanded?'收起 ∧':'展开 ∨','expand','text','type="button"'):''}<span class="hint">${p.filters.length} 项查询条件 · 按更新时间倒序</span></div></form></section>`}
 function filteredRows(p){
  const detailFilters=p.filters.filter(f=>f.detailField&&state.filters[f.name]);
  const listFilters=Object.entries(state.filters).filter(([name])=>!detailFilters.some(f=>f.name===name));
@@ -412,14 +412,13 @@ function recentTemperatureRange(hours,end=Math.floor(Date.now()/60000)*60000){
  return {start:end-hours*hourInMs,end};
 }
 function subtableFilterHTML(t,key,view){
+ if(t.search===false)return '';
+ let channelFilter='';
  if(page().id==='store'&&t.name==='门店售卖菜单'){
   const channels=[['TS01','堂食'],['WX02','堂食扫码点餐'],['MT03','美团外卖'],['EL04','饿了么外卖']];
-  return `<div class="sub-filter" data-detail-table="${esc(key)}">
-   <select id="menu-channel" aria-label="售卖渠道">${channels.map(([code,name])=>
-    `<option value="${code}" ${code===state.menuChannel?'selected':''}>${code}（${name}）</option>`).join('')}</select>
-  </div>`;
+  channelFilter=`<select id="menu-channel" aria-label="售卖渠道">${channels.map(([code,name])=>
+   `<option value="${code}" ${code===state.menuChannel?'selected':''}>${code}（${name}）</option>`).join('')}</select>`;
  }
- if(t.search===false)return '';
  const range=t.timeRange;
  let controls;
  if(range)controls=`<span>${esc(range.field)}</span><div class="date-range">
@@ -428,7 +427,7 @@ function subtableFilterHTML(t,key,view){
  else if(t.filters)controls=t.filters.map(({name})=>`<label>${esc(name)} <input data-sub-field="${esc(name)}" placeholder="请输入${esc(name)}" value="${esc(view.fields?.[name])}"></label>`).join('');
  else controls=`<input class="sub-query" aria-label="筛选${esc(t.name)}" placeholder="${esc(t.searchPlaceholder||(t.name==='BOM关系'?'物料编码 / 物料名称 / 批次':'输入关键词筛选明细'))}" value="${esc(view.query)}">`;
  return `<div class="sub-filter${range?' warehouse-temperature-filter':''}" data-detail-table="${esc(key)}" ${range?`data-time-max-hours="${range.maxHours}"`:''}>
-  ${controls}${btn('搜索','sub-search','primary')}${btn('重置','sub-reset','info')}
+ ${channelFilter}${controls}${btn('搜索','sub-search','primary')}${btn('重置','sub-reset','info')}
   ${range?`<span class="muted">单次最多查询 ${range.maxHours} 小时（北京时间）</span><p class="error" data-sub-time-error role="alert" hidden></p>`:`<span class="right muted">${t.fields.length} 个字段</span>`}
  </div>`;
 }
