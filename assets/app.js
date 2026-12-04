@@ -32,6 +32,7 @@ const maodouReportMaterials=[
  ['1200000131','蒜子，1KG/包（毛菜），10包/筐']
 ].map(([code,name],i)=>({code,name,reverseKey:'material-reverse-maodou-'+(100+i)}));
 const featuredMaodouMaterials=[maodouReportMaterials[0],maodouReportMaterials[2]];
+const maodouMaterialsWithoutKitchen=new Set(['1100002421','1200000096','1100002459','1100000103']);
 function options(name,page){
  const source=window.LXJ_SOURCE.pages[page.id];
  if(source&&/状态|经营类型|送货类型|配送方式/.test(name))return [...new Set(source.map(r=>r[name]).filter(Boolean))];
@@ -902,7 +903,11 @@ function reportChildOverlayHTML(o){
 function dishWarehouseStageTitle(link){
  return reportWarehouseStageNames.has(link.name)?(link.upstream?'央厨加工前':'央厨加工后')+' · '+link.name:link.name;
 }
-function dishReportMaterialOverview(links,materials,selectedIndex,view){
+function dishMaterialHasStage(report,material,link){
+ return !(report._key===maodouDishReportKey&&maodouMaterialsWithoutKitchen.has(material?.code)
+  &&(link.id==='央厨加工环节'||link.upstream));
+}
+function dishReportMaterialOverview(report,links,materials,selectedIndex,view){
  const valid=value=>value!=null&&!['','—','未接入'].includes(String(value).trim());
  const statusLabel=hasRecord=>hasRecord?'有环节记录':'暂无环节记录';
  const status=hasRecord=>{
@@ -913,7 +918,7 @@ function dishReportMaterialOverview(links,materials,selectedIndex,view){
  const display=materials.map((material,i)=>{
   const source=material.sourceReport;
   const production=[source['原料生产日期'],source['生产日期']].find(valid)||'—';
-  const stages=links.map(link=>link.tables.filter(t=>!t.parent)
+  const stages=links.map(link=>dishMaterialHasStage(report,material,link)&&link.tables.filter(t=>!t.parent)
    .some(table=>reportRecords(table,i).some(record=>Object.values(record.values).some(valid))));
   return {material,production,code:source['溯源报告编码']||'—',stages};
  });
@@ -951,8 +956,17 @@ function reverseWarehouseMaterials(sourceIndex=0){
  return kitchenWarehouseSource(sourceIndex).inputs.map(input=>({name:input.itemName==='—'?input.itemCode:input.itemName,code:input.itemCode,batch:input.rawMaterialBatchCode}));
 }
 function dishSourceIndex(materials){return Math.max(0,materials.findIndex(item=>item.sourceReport._key===state.dishReportView.materialKey))}
+function reportStageBarHTML(stages,dishReport){
+ const selected=stages.findIndex(({index})=>index===state.stage);
+ const previous=stages[selected-1]?.index,next=stages[selected+1]?.index;
+ return `<div class="stage-bar report-stage-bar">
+ ${btn('‹','stage-prev','',`aria-label="上一环节" data-num="${previous??state.stage}" ${previous==null?'disabled':''}`)}
+ ${stages.map(({link,index})=>`<button class="stage-button ${state.stage===index?'active':''}" data-act="stage" data-num="${index}" data-report-link="${esc(link.id)}" aria-pressed="${state.stage===index}" ${dishReport?`title="${esc(dishWarehouseStageTitle(link))}"`:''}><span class="stage-number">${index+1}</span><span class="report-stage-label">${esc(link.name)}</span></button>`).join('')}
+ ${btn('›','stage-next','',`aria-label="下一环节" data-num="${next??state.stage}" ${next==null?'disabled':''}`)}
+ </div>`;
+}
 function reportHTML(p,r){
- const links=reportLinks(p);state.stage=Math.max(0,Math.min(state.stage,links.length-1));const current=links[state.stage],materials=reportMaterials(p,r),mainTables=reportSectionTables(current);
+ const links=reportLinks(p),materials=reportMaterials(p,r);
  const dishReport=p.id==='reverse',forwardReport=p.id==='forward';
  const reportKey=String(r._key||r['溯源报告编码']||state.index);
  if(dishReport&&state.dishReportView?.key!==reportKey)state.dishReportView={key:reportKey,open:true,inputIndexes:new Map()};
@@ -961,6 +975,11 @@ function reportHTML(p,r){
  const dishView=dishReport?state.dishReportView:null;
  const sourceIndex=dishReport?dishSourceIndex(materials):0;
  const source=dishReport?materials[sourceIndex]?.sourceReport:null;
+ const stages=links.map((link,index)=>({link,index}))
+  .filter(({link})=>!dishReport||dishMaterialHasStage(r,materials[sourceIndex],link));
+ state.stage=Math.max(0,Math.min(state.stage,links.length-1));
+ if(!stages.some(({index})=>index===state.stage))state.stage=stages[0].index;
+ const current=links[state.stage],mainTables=reportSectionTables(current);
  const forwardOutputs=forwardReport&&!current.upstream,reverseInputs=isReverseReport(p)&&current.upstream&&(!dishReport||source);
  const splitMaterials=forwardOutputs?forwardReportProducts(r):reverseInputs?reverseWarehouseMaterials(sourceIndex):[];
  const tabs=splitMaterials.length?splitMaterials:dishReport?materials.slice(sourceIndex,sourceIndex+1):materials;
@@ -982,8 +1001,8 @@ function reportHTML(p,r){
  }
  return headingHTML(p,p.name+'详情',`${p.id==='forward'?'正向追溯 · 原料到门店':p.singleStoreReceipt?'逆向追溯 · 当前门店收货原料到来源':'逆向追溯 · 菜品到来源'} · 报告编码 ${r['溯源报告编码']}`,ibtn('返回','back','back','plain'))+
  reportSummaryHTML(overviewFields,overviewRow)+materialReverseReceiptHTML(p,r)+(sourceTrace?'<p class="note">本报告根据演示收货明细的原料编码和批次匹配生产订单。未匹配到演示记录的环节留空。</p>':current.upstream?'<p class="note">央厨原料仓储记录为演示数据，按生产订单投料批次展示。</p>':'')+
- (dishReport?dishReportMaterialOverview(links,materials,sourceIndex,dishView):'')+
- `<div class="stage-bar report-stage-bar">${btn('‹','stage-prev','','aria-label="上一环节" '+(state.stage===0?'disabled':''))}${links.map((link,i)=>`<button class="stage-button ${state.stage===i?'active':''}" data-act="stage" data-num="${i}" data-report-link="${esc(link.id)}" aria-pressed="${state.stage===i}" ${dishReport?`title="${esc(dishWarehouseStageTitle(link))}"`:""}><span class="stage-number">${i+1}</span><span class="report-stage-label">${esc(link.name)}</span></button>`).join('')}${btn('›','stage-next','','aria-label="下一环节" '+(state.stage===links.length-1?'disabled':''))}</div>`+
+ (dishReport?dishReportMaterialOverview(r,links,materials,sourceIndex,dishView):'')+
+ reportStageBarHTML(stages,dishReport)+
  (tabs.length?materialReportTabs(tabs,selectedIndex,forwardOutputs?'原料':'',detailId,!p.singleStoreReceipt):'')+
  `<div class="report-body" id="${detailId}" ${tabs.length?`role="tabpanel" aria-labelledby="report-material-tab-${selectedIndex}"`:''}>${activeMaterial?reportNavigation(current,mainTables,dataIndex):''}<div class="report-item">${activeMaterial?`<details open class="report-material"><summary>${esc(activeMaterial.name)} · ${esc(activeMaterial.code)}<span class="muted">${esc(activeMaterial.batch)}</span></summary><div class="report-section">${source?`<p class="report-context">来源逆向报告：${esc(source['溯源报告编码'])}</p>`:''}${mainTables.map(t=>reportSectionHTML(current,t,dataIndex,inputIndex)).join('')}</div></details>`:'<div class="empty">暂无关联原料逆向报告</div>'}</div></div>`;
 }
@@ -1651,7 +1670,8 @@ document.addEventListener('click',e=>{
  if(act==='report-child-record'){const link=reportLinks()[state.stage],table=link.tables.find(t=>t.id===el.dataset.table),material=Number(el.dataset.material)||0,recordIndex=Number(el.dataset.record)||0;openOverlay(table.name+' · 关联明细','',btn('关闭','close-overlay','plain'),'drawer','report-child',{tableId:table.id,material,recordIndex});return}
  if(act==='report-attachment'){attach(el.dataset.name||'附件');return}
 
- if(act==='stage'){state.stage=num;render();return}if(act==='stage-prev'||act==='stage-next'){state.stage=Math.max(0,Math.min(reportLinks().length-1,state.stage+(act==='stage-next'?1:-1)));render();return}if(act==='anchor'){$('#report-section-0-'+num)?.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(['stage','stage-prev','stage-next'].includes(act)){state.stage=num;render();return}
+ if(act==='anchor'){$('#report-section-0-'+num)?.scrollIntoView({behavior:'smooth',block:'start'});return}
 
  if(act==='new'){state.editor=null;if(['template','link','alert','consumer','consumer-link'].includes(p.kind))navigate(p.id,'new');else if(p.kind==='knowledge')knowledgeModal(true);else editModal(p,true);return}
  if(act==='new-version'){if(state.templateChoice==null){toast('请先单选一个模板');return}const old=records(p)[state.templateChoice];state.editor=null;navigate(p.id,'new');state.editor.values={...old,'版本号':'V1.'+((Number((old['版本号']||'V1.0').split('.')[1])||0)+1),'状态':'草稿'};state.stageDraft=structuredClone(old._stages||state.stageDraft);state.editor.sourceKey=old._key;render();toast('以选中模板创建新版本，原版本保留');return}
