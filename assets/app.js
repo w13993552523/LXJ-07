@@ -17,6 +17,21 @@ const kitchenNames=['合肥中央厨房','南京中央厨房','上海中央厨�
 const materialNames=['鸡腿肉','鲜鸡蛋','香菇','稻米','鸡胸肉','黄豆'];
 const dishNames=['香菇炖鸡','农家蒸蛋','肥西老母鸡汤','毛豆烧鸡','鸡汁娃娃菜','香菇鸡腿饭'];
 const storeNames=['合肥政务万达店','南京新仁里店','上海虹桥天地店','杭州西湖银泰店','合肥银泰中心店','南京建邺万达店'];
+const maodouDishReportKey='reverse-3';
+const maodouGingerName='生姜，半成品，300g/包（毛菜），21包/筐';
+const maodouReportMaterials=[
+ ['1200003082','毛豆烧鸡（鸡块），1.7KG/包，6包/筐'],
+ ['1100002421','剁椒大师，6罐/件'],
+ ['1200000096','冷冻毛豆米，4.8KG*2包/件'],
+ ['1100002459','毛豆烧鸡调味料，150g*100包/箱'],
+ ['1200001702','熟猪油，1KG/包，10包/筐'],
+ ['1100000103','菜籽油，10L*2桶/箱'],
+ ['1200003085','皮冻，120G/包，60包/筐'],
+ ['1200000094','香葱，0.5KG/包（毛菜），8包/筐'],
+ ['1200000543',maodouGingerName],
+ ['1200000131','蒜子，1KG/包（毛菜），10包/筐']
+].map(([code,name],i)=>({code,name,reverseKey:'material-reverse-maodou-'+(100+i)}));
+const featuredMaodouMaterials=[maodouReportMaterials[0],maodouReportMaterials[2]];
 function options(name,page){
  const source=window.LXJ_SOURCE.pages[page.id];
  if(source&&/状态|经营类型|送货类型|配送方式/.test(name))return [...new Set(source.map(r=>r[name]).filter(Boolean))];
@@ -199,7 +214,14 @@ function records(p){
    r['供应商模板版本号']=sample('供应商模板版本号',demoIndex,p);
   }
  });
- if(p.id==='material-reverse')appendSourceTraceReports(dataStore[p.id]);
+ if(p.id==='forward')featuredMaodouMaterials.forEach(({code,name},i)=>{
+  const report=dataStore[p.id].find(row=>row._key==='forward-'+i);
+  if(report)Object.assign(report,{'原料编码':code,'原料名称':name});
+ });
+ if(p.id==='material-reverse'){
+  appendSourceTraceReports(dataStore[p.id]);
+  appendMaodouReverseReports(p,dataStore[p.id]);
+ }
  if(p.id==='reverse')dataStore[p.id].forEach(normalizeDishReport);
  if(p.id==='public-report')dataStore[p.id].forEach(normalizeConsumerReport);
  if(['material','dish'].includes(p.id))normalizeMaterialMaster(p,dataStore[p.id]);
@@ -219,10 +241,11 @@ function displayTerms(value,p=page()){
  const item=p.id==='dish'||p.id==='loss'?'菜品':'原料';
  let text=String(value??'');
  if(p.id==='dish')text=text.replace(/物料(?=类型|状态)/g,'菜品');
- return text.replace(/成品(编码|名称)（SAP物料\1）/g,`${item}$1（SAP）`)
+ // Keep the supplied ingredient description intact when normalizing interface terminology.
+ return text.split(maodouGingerName).map(part=>part.replace(/成品(编码|名称)（SAP物料\1）/g,`${item}$1（SAP）`)
   .replace(/成品物料|半成品|原材料|物料|商品|货品/g,'原料')
   .replace(/成品|产品(?=编码|名称|分类|标签)/g,item)
-  .replace(/产品品类/g,'品类').replace(/产品管理/g,'原料与菜品管理');
+  .replace(/产品品类/g,'品类').replace(/产品管理/g,'原料与菜品管理')).join(maodouGingerName);
 }
 function matchesDisplayText(value,query,exact=false,p=page()){
  const actual=displayTerms(value,p),expected=displayTerms(query,p);
@@ -251,7 +274,7 @@ function applyDisplayTerms(root,p=page()){
 function toast(msg){const el=$('#toast');el.textContent=displayTerms(msg);el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',3000)}
 function status(v){const cls=/禁用|异常|不合格|停用/.test(v)?'danger':/草稿|待|未|部分|配置中/.test(v)?'warning':v==='—'||v==='已关闭'?'info':'';return `<span class="status ${cls}">${esc(v)}</span>`}
 function valueCell(name,v,p,i){
- if(p.id==='reverse'&&name==='关联原料'&&v!=='—')return `<a class="text" href="#report-materials" data-act="report-materials" data-index="${i}">${esc(v)}</a>`;
+ if(p.id==='reverse'&&name==='关联原料'&&v!=='—')return `<a class="text" href="#report-materials" data-act="report-materials" data-index="${i}"><span class="truncate" title="${esc(v)}">${esc(v)}</span></a>`;
  if(name==='构成原料说明'&&['reverse','public-report'].includes(p.id))return `<a class="text report-material-description" href="#report-materials" data-act="report-materials">查看 ${reportConstituentRows(p,row()).length} 条原料记录</a>`;
  if(p.id==='overview'&&['正向溯源开始环节','逆向溯源开始环节','非必要溯源环节'].includes(name))return traceDefinitionCell(records(p)[i],name,i);
  if(p.id==='user'&&name==='角色')return esc(userRoleLabels(records(p)[i]||{}).join('、'));
@@ -384,7 +407,12 @@ function updatePagination(control,pageNo,size){
 function listHTML(p){
  if(p.id==='overview'){records(p).forEach(r=>{const graph=overviewGraph(r);const supplierCount=graph.branches.reduce((sum,b)=>sum+b.suppliers.length,0);r['供应商模板状态']=!graph.supplierTemplateCount?'未配置':graph.supplierTemplateCount===supplierCount?'已配置':'部分配置';r['原料模板状态']=graph.materialTemplateCount===graph.branches.length?'已配置':graph.materialTemplateCount===0?'未配置':'部分配置';r['原料模板配置状态']=r['原料模板状态'];r['关联原料名称']=graph.branches.map(b=>b.node.name).join('，');r['关联原料类型']=graph.branches.length>1?'多品类关联':'单一关联'})}
  const matches=filteredRows(p);
- const rows=p.id==='material-reverse'&&!window.LXJ_SOURCE.publicDemo?[...matches].sort((a,b)=>Number(!!b._sourceTrace)-Number(!!a._sourceTrace)):matches;
+ let rows=p.id==='material-reverse'&&!window.LXJ_SOURCE.publicDemo?[...matches].sort((a,b)=>Number(!!b._sourceTrace)-Number(!!a._sourceTrace)):matches;
+ const featuredKeys=p.id==='reverse'?[maodouDishReportKey]:p.id==='material-reverse'?featuredMaodouMaterials.map(m=>m.reverseKey):[];
+ if(featuredKeys.length){
+  const byKey=new Map(rows.map(r=>[r._key,r]));
+  rows=[...featuredKeys.map(key=>byKey.get(key)).filter(Boolean),...rows.filter(r=>!featuredKeys.includes(r._key))];
+ }
  const editable=canCreateListRecord(p);
  const add=editable?ibtn(p.kind==='knowledge'?'上传文档':'新增','new','plus','primary'):'';
  return headingHTML(p,p.name,p.description,ibtn('刷新','refresh','refresh','plain'))+
@@ -605,7 +633,7 @@ function reportLinks(p=page(),includeQualifications=false){
 function dishReverseReports(r){
  const source=records(PAGES.find(p=>p.id==='material-reverse'));
  if(Array.isArray(r._reverseReportKeys))return [...new Set(r._reverseReportKeys)].map(key=>source.find(x=>x._key===key)).filter(Boolean);
- return source.filter(x=>(x._dishCode===r['菜品编码']||String(x['关联菜品']||'').includes(r['菜品编码']))&&materialReverseContext(x).storeCode===r['门店编码']);
+ return source.filter(x=>!x._dishReportKey&&(x._dishCode===r['菜品编码']||String(x['关联菜品']||'').includes(r['菜品编码']))&&materialReverseContext(x).storeCode===r['门店编码']);
 }
 function reportMaterials(p,r){
  if(p.id==='reverse')return dishReverseReports(r).map(source=>({name:source['原料名称'],code:source['原料编码'],batch:source['原料批次号'],sourceReport:source}));
@@ -2237,15 +2265,31 @@ window.addEventListener('storage',event=>{
  try{const next=JSON.parse(event.newValue);if(next&&typeof next==='object'&&!Array.isArray(next)){dataStore=next;render()}}catch{}
 });
 
+function appendMaodouReverseReports(p,reports){
+ const fields=[...new Set([...p.columns,...p.detailFields,...p.filters].map(field=>field.name))];
+ const existingKeys=new Set(reports.map(r=>r._key));
+ maodouReportMaterials.forEach(({code,name,reverseKey},i)=>{
+  if(existingKeys.has(reverseKey))return;
+  const report=Object.fromEntries(fields.map(field=>[field,sample(field,i,p)]));
+  reports.push({...report,_key:reverseKey,_dishReportKey:maodouDishReportKey,
+   '溯源报告编码':'MR-DEMO-MD-'+String(i+1).padStart(4,'0'),
+   '原料编码':code,'原料名称':name,'关联菜品':'毛豆烧鸡 - 600003',
+   '门店编码':'5144','门店名称':storeNames[3]});
+ });
+}
+
 function normalizeDishReport(r,i){
  const present=v=>v&&v!=='—';
  const code=[r['菜品溯源报告编码'],r['溯源报告编码']].find(present)
   ||'DR20260928'+String(i+1).padStart(4,'0');
  r['溯源报告编码']=r['菜品溯源报告编码']=code;
  if(!present(r['门店菜品名称']))r['门店菜品名称']=r['菜品名称']||'—';
+ if(r._key===maodouDishReportKey)r._reverseReportKeys??=maodouReportMaterials.map(m=>m.reverseKey);
  const sources=dishReverseReports(r);
  r['关联原料数量']=new Set(sources.map(source=>source['原料编码']).filter(present)).size;
- r['关联原料']=reportListValues(sources,'原料名称');
+ r['关联原料']=r._key===maodouDishReportKey&&sources.length
+  ?sources.map(source=>source['原料编码']+' '+source['原料名称']).join('、')
+  :reportListValues(sources,'原料名称');
  r['关联原料溯源报告']=r['关联原料溯源报告编码']=reportListValues(sources,'溯源报告编码');
 }
 
