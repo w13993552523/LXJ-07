@@ -17,6 +17,13 @@ const kitchenNames=['合肥中央厨房','南京中央厨房','上海中央厨�
 const materialNames=['鸡腿肉','鲜鸡蛋','香菇','稻米','鸡胸肉','黄豆'];
 const dishNames=['香菇炖鸡','农家蒸蛋','肥西老母鸡汤','毛豆烧鸡','鸡汁娃娃菜','香菇鸡腿饭'];
 const storeNames=['合肥政务万达店','南京新仁里店','上海虹桥天地店','杭州西湖银泰店','合肥银泰中心店','南京建邺万达店'];
+// Menu names follow the brand's public menu. The linked batches are prototype examples.
+const dishReportMenuExamples=new Map([
+ ['600000',{name:'葱油鸡',materials:[['100000','鸡腿肉'],['1200000094','香葱，0.5KG/包（毛菜），8包/筐']]}],
+ ['600002',{name:'金牌老母鸡汤',materials:[['1200000076','肥西老母鸡（整只），10KG/筐']]}],
+ ['600004',{name:'香辣鸡杂',materials:[['DEMO-RM-GIBLETS','鸡杂'],['DEMO-RM-CHILI','辣椒']]}],
+ ['600005',{name:'西红柿炒鸡蛋',materials:[['DEMO-RM-TOMATO','西红柿'],['100001','鲜鸡蛋']]}]
+]);
 const maodouDishReportKey='reverse-3';
 const maodouGingerName='生姜，半成品，300g/包（毛菜），21包/筐';
 const maodouReportMaterials=[
@@ -220,6 +227,7 @@ function records(p){
   if(report)Object.assign(report,{'原料编码':code,'原料名称':name});
  });
  if(p.id==='material-reverse'){
+  dataStore[p.id].forEach(normalizeDishReportMenuIngredient);
   appendSourceTraceReports(dataStore[p.id]);
   appendMaodouReverseReports(p,dataStore[p.id]);
  }
@@ -2298,7 +2306,22 @@ function appendMaodouReverseReports(p,reports){
  });
 }
 
+function normalizeDishReportMenuIngredient(r){
+ const example=dishReportMenuExamples.get(r._dishCode);
+ const index=/^material-reverse-(\d+)$/.exec(r._key)?.[1];
+ if(!example||index==null)return;
+ const [code,name]=example.materials[(Number(index)%4)%example.materials.length];
+ r['关联菜品']=example.name+' - '+r._dishCode;
+ r['原料编码']=code;
+ r['原料名称']=name;
+}
+
 function normalizeDishReport(r,i){
+ const example=/^reverse-\d+$/.test(r._key)?dishReportMenuExamples.get(r['菜品编码']):null;
+ if(example){
+  r['菜品名称']=r['门店菜品名称']=example.name;
+  r['菜品类型']='单品';
+ }
  const present=v=>v&&v!=='—';
  const code=[r['菜品溯源报告编码'],r['溯源报告编码']].find(present)
   ||'DR20260928'+String(i+1).padStart(4,'0');
@@ -2335,6 +2358,10 @@ function normalizeConsumerReport(r,i){
  r['序号']||=String(i+1);
  r['报告状态']||='开放中';
  const associated=consumerLinkedDishReport(r);
+ if(associated&&/^public-report-\d+$/.test(r._key)&&dishReportMenuExamples.has(associated['菜品编码'])){
+  r['菜品名称']=associated['菜品名称'];
+  r['菜品类型']=associated['菜品类型'];
+ }
  r['关联菜品报告编码']=associated?.['菜品溯源报告编码']||r['关联菜品报告编码']||r['关联菜品溯源报告编码']||'—';
  r['关联菜品溯源报告编码']=r['关联菜品报告编码'];
  const sources=reportConstituentRows(PAGES.find(p=>p.id==='public-report'),r,associated);
