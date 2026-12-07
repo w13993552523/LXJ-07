@@ -1100,14 +1100,9 @@ window.PAGES = [
         "match": "按源系统渠道值查询"
       },
       {
-        "name": "是否食安事件",
-        "type": "下拉列表",
-        "default": "全部",
-        "match": "精确查询"
-      },
-      {
         "name": "一级分类/二级分类/三级分类",
-        "type": "级联下拉列表",
+        "label": "客诉分类",
+        "type": "树状单选",
         "default": "全部",
         "match": "按客诉分类查询"
       },
@@ -1134,12 +1129,6 @@ window.PAGES = [
         "type": "输入框",
         "default": "/",
         "match": "精准查询"
-      },
-      {
-        "name": "是否删除",
-        "type": "下拉列表",
-        "default": "否",
-        "match": "默认只查有效数据"
       }
     ],
     "columns": [
@@ -1170,13 +1159,18 @@ window.PAGES = [
       },
       {
         "name": "关联菜品溯源报告",
-        "description": "",
+        "description": "关联的菜品溯源报告编码",
         "note": ""
       },
       {
-        "name": "关联原料溯源报告",
-        "description": "",
-        "note": ""
+        "name": "关联原料正向溯源报告",
+        "description": "关联的原料正向溯源报告编码",
+        "listOnly": true
+      },
+      {
+        "name": "关联原料逆向溯源报告",
+        "description": "关联的原料逆向溯源报告编码",
+        "listOnly": true
       },
       {
         "name": "投诉渠道",
@@ -1219,13 +1213,8 @@ window.PAGES = [
         "note": ""
       },
       {
-        "name": "是否食安事件",
-        "description": "食安人员人工判定：是/否；未判定显示待判定",
-        "note": ""
-      },
-      {
         "name": "食安事件责任方",
-        "description": "食安人员下拉选择责任归属，不根据投诉内容自动推断",
+        "description": "展示客诉记录中的责任归属",
         "note": ""
       },
       {
@@ -1269,39 +1258,31 @@ window.PAGES = [
           }
         ],
         "note": ""
-      },
-      {
-        "name": "源系统其他字段",
-        "mode": "table",
-        "fields": [],
-        "note": "PRD 提及43个源字段但未附完整清单。已列明字段全部保留，其余源字段待客户提供；不推断隐私字段。"
       }
     ],
     "actions": [
       {
         "name": "查看详情",
-        "description": "展示单条客诉全部字段、投诉内容与处理信息",
+        "description": "查看单条客诉的基本信息和食安备注",
         "note": "源系统字段只读"
-      },
-      {
-        "name": "食安事件发送",
-        "description": "人工判定食安事件、选择责任方后，发送至对应责任系统或原客诉工单",
-        "note": "本地模拟发送并留存记录"
       }
     ],
     "form": [],
     "rules": [
       "（1）平台定位为拉取数据、不造数据：具体需要拉取的分类需要业务部门确认",
       "（2）涉及金额按源客诉同步展示，单位为元；客户姓名、投诉人电话等未定义字段不推断。",
-      "（3）客诉与突发事件为平行关系，双方数据尚未通过编号关联，页面按未关联处理、不推断关联关系。",
-      "（4）食安判定与责任归属由食安人员维护；仅食安事件且明确责任方和责任单位后可发送。当前原型仅模拟发送并保留本地记录。"
+      "（3）客诉与突发事件为平行关系，双方数据尚未通过编号关联，页面按未关联处理、不推断关联关系。"
     ],
-    "description": "同步客诉与处理反馈，支持食安人员人工判定事件、定位责任归属，并发送至对应责任系统或原客诉工单。",
+    "description": "查询客诉记录及处理反馈，查看投诉详情并维护食安备注。",
     "uiActions": [
-      "查看",
-      "食安事件发送"
+      "查看"
     ],
-    "detailMode": "drawer"
+    "detailMode": "drawer",
+    "detailFields": [
+      {
+        "name": "关联原料溯源报告"
+      }
+    ]
   },
   {
     "id": "event",
@@ -1389,87 +1370,38 @@ window.PAGES = [
         "name": "附件标记",
         "description": "建议保留",
         "note": "提示该事件是否带证据附件"
+      },
+      {
+        "name": "关联菜品溯源报告",
+        "description": "关联的菜品溯源报告编码",
+        "listOnly": true
+      },
+      {
+        "name": "关联原料正向溯源报告",
+        "description": "关联的原料正向溯源报告编码",
+        "listOnly": true
+      },
+      {
+        "name": "关联原料逆向溯源报告",
+        "description": "关联的原料逆向溯源报告编码",
+        "listOnly": true
       }
     ],
     "tabs": [
       {
-        "name": "基本信息",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "事件编号"
-          },
-          {
-            "name": "事件名称"
-          },
-          {
-            "name": "事件类型"
-          },
-          {
-            "name": "事件等级"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "基本信息",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "发生时间"
-          },
-          {
-            "name": "发生地点/所属门店"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "基本信息",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "事件描述"
-          },
-          {
-            "name": "上报人"
-          },
-          {
-            "name": "联系方式"
-          },
-          {
-            "name": "创建时间"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "物料详情",
+        "name": "事件明细",
         "mode": "table",
+        "sortBy": "留言时间",
         "fields": [
           {
             "name": "物料编码"
           },
           {
             "name": "物料名称"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "物料详情",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "批次号"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "物料详情",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "数量"
           },
@@ -1478,14 +1410,7 @@ window.PAGES = [
           },
           {
             "name": "处理方式"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "任务相关人",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "姓名"
           },
@@ -1494,44 +1419,16 @@ window.PAGES = [
           },
           {
             "name": "角色"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "任务相关人",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "任务状态（进行中/待审批/任务完成）"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "任务相关人",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "审批流转记录"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "附件",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "图片/文件列表"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "事件留言",
-        "mode": "table",
-        "fields": [
+          },
           {
             "name": "留言人"
           },
@@ -1542,7 +1439,7 @@ window.PAGES = [
             "name": "留言内容"
           }
         ],
-        "note": "展示钉钉任务中心留言，按时间正序排列。"
+        "note": "按留言时间正序排列。"
       }
     ],
     "actions": [
@@ -1560,7 +1457,25 @@ window.PAGES = [
     "uiActions": [
       "查看"
     ],
-    "detailMode": "drawer"
+    "detailMode": "drawer",
+    "detailFields": [
+      {
+        "name": "发生地点/所属门店"
+      },
+      {
+        "name": "预计时间描述"
+      },
+      {
+        "name": "事件描述"
+      },
+      {
+        "name": "联系方式"
+      },
+      {
+        "name": "创建时间"
+      }
+    ],
+    "showDetailTabs": false
   },
   {
     "id": "knowledge",
@@ -6138,9 +6053,6 @@ window.PAGES = [
             "name": "物料编码"
           },
           {
-            "name": "央厨编码"
-          },
-          {
             "name": "物料名称"
           },
           {
@@ -6151,9 +6063,6 @@ window.PAGES = [
           },
           {
             "name": "原料批次"
-          },
-          {
-            "name": "报工明细"
           },
           {
             "name": "单位名称"
@@ -6172,9 +6081,6 @@ window.PAGES = [
           },
           {
             "name": "工序号"
-          },
-          {
-            "name": "实际投料量"
           },
           {
             "name": "创建时间"
