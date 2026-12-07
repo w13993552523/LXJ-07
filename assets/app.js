@@ -17,6 +17,7 @@ const kitchenNames=['合肥中央厨房','南京中央厨房','上海中央厨�
 const materialNames=['鸡腿肉','鲜鸡蛋','香菇','稻米','鸡胸肉','黄豆'];
 const dishNames=['香菇炖鸡','农家蒸蛋','肥西老母鸡汤','毛豆烧鸡','鸡汁娃娃菜','香菇鸡腿饭'];
 const storeNames=['合肥政务万达店','南京新仁里店','上海虹桥天地店','杭州西湖银泰店','合肥银泰中心店','南京建邺万达店'];
+const incidentReportFields=['关联菜品溯源报告','关联原料正向溯源报告','关联原料逆向溯源报告'];
 // Menu names follow the brand's public menu. The linked batches are prototype examples.
 const dishReportMenuExamples=new Map([
  ['600000',{name:'葱油鸡',materials:[['100000','鸡腿肉'],['1200000094','香葱，0.5KG/包（毛菜），8包/筐']]}],
@@ -88,6 +89,7 @@ function options(name,page){
 }
 function sample(name,i,p){
  const j=i%6,n=i+1,code=String(n).padStart(4,'0');
+ if(['complaint','event'].includes(p.id)&&incidentReportFields.includes(name))return undefined;
  if(p.id==='loss'){
   const fields=lossDemoFields(i);
   if(Object.hasOwn(fields,name))return fields[name];
@@ -100,9 +102,9 @@ function sample(name,i,p){
  if(p.id==='complaint'){
   if(name==='涉及金额')return [38,0,68.5,128,25,56][j].toFixed(2);
   if(name==='处理反馈')return ['已联系门店核查，待补充调查结果','已回访顾客，门店持续跟进','已登记涉及批次，待食安人员核查'][i%3];
-  if(name==='是否食安事件')return ['待判定','是','否'][i%3];
   if(name==='食安事件责任方')return '';
  }
+ if(p.id==='event'&&name==='预计时间描述')return '预计当日完成现场核查';
  if(name==='序号'||name==='排序'||name==='站点顺序')return String(n);
  if(name.includes('版本'))return ['V1.0','V1.1','V2.0'][i%3];
  if(name==='状态')return ['template','link'].includes(p.kind)?['启用','启用','禁用','草稿'][i%4]:p.id==='consumer'?['生效中','草稿','待配置'][i%3]:p.id==='storage'?['已配置','未配置'][i%2]:'启用';
@@ -239,6 +241,10 @@ function records(p){
  if(p.id==='dish-display')dataStore[p.id].forEach(r=>r['关联原料数量']=dishMaterialRelations(r).length);
  if(p.id==='feedback'){ensureFeedbackExample(dataStore[p.id]);dataStore[p.id].forEach(normalizeFeedback);}
  if(p.id==='complaint')dataStore[p.id].forEach(normalizeComplaint);
+ if(p.id==='event')dataStore[p.id].forEach((r,i)=>{
+  if(!r._sourceSample&&r._key==='event-'+i)r['预计时间描述']??=sample('预计时间描述',i,p);
+ });
+ if(['complaint','event'].includes(p.id))fillIncidentDemoReports(p,dataStore[p.id]);
  if(p.id==='return')appendReturnDemoRows(dataStore[p.id],sourceRevision);
  if(p.id==='loss')dataStore[p.id].forEach(normalizeLossRecord);
  if(p.id==='warehouse-out')dataStore[p.id].forEach(normalizeWarehouseOutboundRecord);
@@ -292,7 +298,6 @@ function valueCell(name,v,p,i){
  if(name==='供应商资质'&&['forward','material-reverse'].includes(p.id))return `<a href="#supplier-qualifications" class="text" data-act="report-qualifications">查看供应商资质（${reportQualificationContext().rows.length} 条）</a>`;
  if(Array.isArray(v))return multiValueHTML(v);
  if(p.id==='driver'&&name==='健康证图片')return btn('查看健康证','driver-health-preview','text');
- if(p.id==='complaint'&&name==='是否食安事件')return status(v);
  if(p.id==='complaint'&&name==='涉及金额')return v!==null&&v!==''&&Number.isFinite(Number(v))?'¥ '+Number(v).toFixed(2):'—';
  if(p.id==='complaint'&&name==='食安事件责任方')return esc(v||'待定位');
  if(name==='消费者溯源开关')return switchHTML(v!=='禁用','toggle-switch',`data-index="${i}" data-field="${esc(name)}"`);
@@ -321,6 +326,7 @@ function tableHTML(p,rows,fields=p.columns,main=false){
  return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" title="${esc(f.description||f.note||f.label||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&f.name===linkColumn&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
 }
 function control(f,v='',readonly=false,scope='filter'){
+ if(scope==='filter'&&page().id==='complaint'&&f.name===complaintCategoryFilter)return complaintCategoryControl(f,v);
  const name=f.name,opts=options(name,page());
  const isSel=/下拉|选择|枚举|树/.test(f.type||'')||opts.length>0;
  const attr=`name="${esc(name)}" data-field="${esc(name)}" ${readonly?'disabled':''}`;
@@ -347,6 +353,10 @@ function filteredRows(p){
     const date=String(r[n]||'').slice(0,10);
     return (!val.start&&!val.end)||(date!==''&&(!val.start||date>=val.start)&&(!val.end||date<=val.end));}
    if(!val)return true;
+   if(p.id==='complaint'&&name===complaintCategoryFilter){
+    const actual=complaintCategoryPath(r);
+    return readComplaintCategory(val).every((label,i)=>actual[i]===label);
+   }
    if(p.id==='public-report'&&['原料编码','原料名称','原料批次号','供应商编码','供应商名称','关联原料报告编码'].includes(name))return publicScopeMatches(r);
    if(p.id==='user'&&name==='角色')return userRoleLabels(r).includes(val);
    if(p.id==='reverse'&&['原料编码','原料名称','关联原料溯源报告编码'].includes(name)){
@@ -485,6 +495,7 @@ function subtableHTML(t, sourceRows){
  const demoStoreMenu=page().id==='store'&&t.name==='门店售卖菜单'&&sourceRows==null&&current?._sourceSample
   &&!current._sourceDetailRefs?.[t.name]&&!Array.isArray(current._sourceTabs?.[t.name]);
  let allRows=sourceRows??subRows(t,current);
+ if(t.sortBy)allRows=[...allRows].sort((a,b)=>String(a[t.sortBy]??'').localeCompare(String(b[t.sortBy]??'')));
  if(demoStoreMenu)allRows=[...new Map(records(PAGES.find(p=>p.id==='dish')).map(dish=>[String(dish['成品编码']),dish])).values()]
   .filter(dish=>!dish._dishTraceCardSample).map((dish,i)=>({
   '菜品ID':sample('菜品ID',i,page()),'菜品编码':dish['成品编码'],'菜品名称':dish['成品名称'],
@@ -548,60 +559,71 @@ function warehouseStorageHTML(){
  return window.LXJ_SOURCE.warehouseStorage.map(t=>panel(t.name,subtableHTML(t,window.LXJ_SOURCE.details[t.records]))).join('');
 }
 function chartHTML(){return `<svg class="chart" viewBox="0 0 760 180" role="img" aria-label="演示温度曲线，温度在零下18.4至零下17.2摄氏度之间"><path d="M50 25H730 M50 65H730 M50 105H730 M50 145H730" stroke="rgba(144,147,153,.2)"/><text x="8" y="30">−16℃</text><text x="8" y="70">−17℃</text><text x="8" y="110">−18℃</text><text x="8" y="150">−19℃</text><path d="M50 118L115 103L180 114L245 97L310 108L375 82L440 103L505 105L570 118L635 104L730 108" stroke="#008042" stroke-width="2" fill="none"/><path d="M50 105H730" stroke="#e6a23c" stroke-dasharray="5 4"/><text x="50" y="174">09:00</text><text x="245" y="174">09:30</text><text x="440" y="174">10:00</text><text x="680" y="174">10:30</text></svg>`}
-const complaintRoutes={'供应商':'供应商协同系统','中央厨房':'中央厨房管理系统','大仓':'仓储管理系统','物流配送':'物流配送系统','门店':'门店管理系统'};
-function normalizeComplaint(r,i){
- // Existing local records remain unclassified; never infer responsibility during migration.
- const defaults={'涉及金额':null,'处理反馈':'—','日报日期':'—','是否食安事件':'待判定','食安事件责任方':'',_complaintTicket:'CS20260928'+String(i+1).padStart(4,'0'),_foodUnit:'',_foodBasis:'',_foodSends:[]};
- Object.entries(defaults).forEach(([k,v])=>{if(r[k]===undefined)r[k]=v});
+const complaintCategoryFilter='一级分类/二级分类/三级分类';
+const complaintCategoryFields=['一级分类','二级分类','三级分类'];
+const complaintDemoCategories=[
+ ['食品质量','原料问题','原材料质量'],
+ ['食品质量','原料问题','原料异味'],
+ ['食品质量','菜品质量','菜品温度'],
+ ['门店服务','出餐服务','等候时间'],
+ ['门店服务','人员服务','服务态度'],
+ ['配送服务','送达问题','配送超时']
+];
+function complaintCategoryPath(record){
+ const values=complaintCategoryFields.map(field=>String(record[field]??'').trim());
+ const missing=values.findIndex(value=>!value||value==='—');
+ return missing<0?values:values.slice(0,missing);
 }
-function complaintTrackingHTML(r){
- const history=r._foodSends||[];
- return panel('食安事件处理',`<div class="info-grid"><div class="info-item"><label>原客诉工单</label><div class="value code">${esc(r._complaintTicket)}</div></div><div class="info-item"><label>责任单位</label><div class="value">${esc(r._foodUnit||'待定位')}</div></div><div class="info-item"><label>最近发送</label><div class="value">${history.length?'模拟发送成功':'未发送'}</div></div><div class="info-item complaint-wide"><label>判定说明</label><div class="value">${esc(r._foodBasis||'—')}</div></div></div>`,btn('食安事件发送','complaint-open','plain'))+
- panel('发送记录',history.length?`<div class="complaint-history">${history.slice().reverse().map(h=>`<article><div class="complaint-history-head"><strong>${esc(h.target)}</strong>${status('模拟发送成功')}</div><p class="muted">${esc(h.time)} · ${esc(h.operator)} · ${esc(h.id)}</p><p>责任归属：${esc(h.party)} / ${esc(h.unit)}</p><p>原客诉工单：${esc(h.ticket)} · 判定说明：${esc(h.basis)}</p><p>涉及金额：${h.amount===null?'—':esc(h.amount)+' 元'} · 日报日期：${esc(h.dailyDate)}</p><p>处理反馈：${esc(h.feedback)}</p></article>`).join('')}</div>`:'<div class="empty complaint-empty">暂无发送记录，完成责任定位后可发送。</div>');
+function readComplaintCategory(value){
+ try{
+  const path=JSON.parse(value);
+  if(Array.isArray(path)&&path.length<=complaintCategoryFields.length&&path.every(label=>typeof label==='string'))return path;
+ }catch{}
+ return [];
 }
-function openComplaintEvent(){
- const r=row(),party=r['食安事件责任方'];
- const select=(id,values,value,placeholder)=>`<select id="${id}">${placeholder?`<option value="">${placeholder}</option>`:''}${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
- const body=`<div class="notice">当前为原型演示：发送仅保存到本机浏览器，不会实际传递至外部系统。</div>
- <div class="complaint-summary"><strong>${esc(r['门店名称'])}</strong><span class="code">原客诉工单：${esc(r._complaintTicket)}</span><p>${esc(r['投诉内容'])}</p></div>
- <div class="form-grid complaint-form">
- <div class="field"><label for="complaint-is-food"><span class="required">*</span>是否食安事件</label>${select('complaint-is-food',['是','否'],r['是否食安事件'],'请选择')}</div>
- <div class="field"><label for="complaint-party"><span class="required">*</span>食安事件责任方</label>${select('complaint-party',Object.keys(complaintRoutes),party,'请选择责任方')}</div>
- <div class="field wide"><label for="complaint-unit"><span class="required">*</span>责任单位</label><input id="complaint-unit" maxlength="100" value="${esc(r._foodUnit)}" placeholder="填写已定位的供应商、中央厨房或其他责任单位名称"></div>
- <div class="field wide"><label for="complaint-basis"><span class="required">*</span>判定说明</label><textarea id="complaint-basis" maxlength="500" placeholder="填写调查结果及责任归属依据">${esc(r._foodBasis)}</textarea></div>
- <div class="field"><label for="complaint-target">发送目标</label>${select('complaint-target',['对应责任系统','原客诉工单'],r._foodTarget||'对应责任系统')}</div>
- <div class="field"><label>接收位置</label><div class="complaint-route" id="complaint-route" aria-live="polite"></div></div>
- </div><p class="note">发送内容包含原工单、门店、投诉内容、涉及金额、处理反馈、日报日期及人工责任判定。系统名称为演示映射。</p><p id="complaint-error" class="form-error" role="alert"></p>`;
- openOverlay('食安事件发送',body,btn('取消','close-overlay','plain')+btn('保存判定','complaint-save','plain')+btn('一键发送','complaint-send','primary'),'dialog complaint-dialog','complaint-event',{recordKey:r._key});
- updateComplaintRoute();
-}
-function updateComplaintRoute(){
- const isFood=$('#complaint-is-food').value,party=$('#complaint-party'),unit=$('#complaint-unit'),target=$('#complaint-target');
- party.disabled=unit.disabled=isFood!=='是';target.disabled=isFood!=='是';
- $('#complaint-route').textContent=isFood!=='是'?'仅食安事件可发送':target.value==='原客诉工单'?row()._complaintTicket:(complaintRoutes[party.value]||'选择责任方后显示对应系统');
- $('[data-act="complaint-send"]').disabled=isFood!=='是';
- $('#complaint-error').textContent='';
-}
-function saveComplaintEvent(send){
- if(page().id!=='complaint'||state.overlay?.task!=='complaint-event')return;
- const r=row();if(r._key!==state.overlay.recordKey)return;
- const food=$('#complaint-is-food').value,party=$('#complaint-party').value,unit=$('#complaint-unit').value.trim(),basis=$('#complaint-basis').value.trim(),target=$('#complaint-target').value;
- const fail=(msg,id)=>{$('#complaint-error').textContent=msg;if(id)$(id).focus()};
- if(!['是','否'].includes(food))return fail('请先判定是否为食安事件。','#complaint-is-food');
- if(!basis)return fail('请填写判定说明。','#complaint-basis');
- if(send&&food!=='是')return fail('仅食安事件可发送。');
- if(food==='是'&&(!complaintRoutes[party]||!unit))return fail('请明确食安事件责任方和责任单位。',!party?'#complaint-party':'#complaint-unit');
- const next={...r,'是否食安事件':food,'食安事件责任方':food==='是'?party:'',_foodUnit:food==='是'?unit:'',_foodBasis:basis,_foodTarget:target};
- if(send){
-  const snapshot={ticket:r._complaintTicket,storeCode:r['门店编码'],store:r['门店名称'],content:r['投诉内容'],amount:r['涉及金额'],feedback:r['处理反馈'],dailyDate:r['日报日期'],food,party,unit,basis,target:target==='原客诉工单'?'原客诉工单 · '+r._complaintTicket:complaintRoutes[party]};
-  const signature=JSON.stringify(snapshot);
-  if((r._foodSends||[]).some(h=>h.signature===signature))return fail('相同内容已发送至该目标，请在详情的发送记录中查看。');
-  next._foodSends=[...(r._foodSends||[]),{...snapshot,signature,id:'FA-'+Date.now(),time:new Date().toLocaleString('zh-CN',{hour12:false}),operator:'食安管理员（演示）'}];
+function complaintCategoryControl(field,value){
+ const selected=readComplaintCategory(value),selectedValue=JSON.stringify(selected);
+ const rows=records(page()),tree=new Map();
+ for(const row of rows){
+  let children=tree;
+  for(const label of complaintCategoryPath(row)){
+   if(!children.has(label))children.set(label,new Map());
+   children=children.get(label);
+  }
  }
- // Save atomically before displaying success, including browsers with unavailable storage.
- const updated=records(page()).map(x=>x._key===r._key?next:x);
- try{localStorage.setItem('lxj-prototype-v1',JSON.stringify({...dataStore,complaint:updated}))}catch{return fail('浏览器保存失败，尚未保存或发送。请检查本地存储后重试。')}
- dataStore.complaint=updated;closeOverlay();render();detailOverlay(state.index);toast(send?'模拟发送成功，可在发送记录中查看':'食安判定已保存');
+ const option=(label,path)=>{
+  const key=JSON.stringify(path);
+  return btn(label,'complaint-category-select','text',`type="button" data-category-path="${esc(key)}" aria-pressed="${key===selectedValue}"`);
+ };
+ const branches=(children,parent=[])=>`<ul>${Array.from(children,([label,nested])=>{
+  const path=[...parent,label],expanded=path.every((part,i)=>part===selected[i]);
+  return `<li>${nested.size?`<details ${expanded?'open':''}><summary>${esc(label)}</summary>
+   <ul><li>${option('筛选全部'+label,path)}</li></ul>${branches(nested,path)}</details>`:option(label,path)}</li>`;
+ }).join('')}</ul>`;
+ const label=selected.join(' / ')||'全部分类';
+ return `<details class="complaint-category-picker">
+  <summary id="f-${esc(field.name)}" class="complaint-category-trigger" aria-label="客诉分类，${esc(label)}"><span>${esc(label)}</span></summary>
+  <input type="hidden" data-field="${esc(field.name)}" value="${esc(selectedValue)}">
+  <div class="complaint-category-options" aria-label="客诉分类选项">
+   ${rows.length&&rows.every(row=>!row._sourceSample)?'<p class="muted">演示分类</p>':''}
+   ${option('全部分类',[])}${tree.size?branches(tree):'<p class="muted">暂无客诉分类</p>'}
+  </div>
+ </details>`;
+}
+function normalizeComplaint(r){
+ // Replace the older generic demo classification values while preserving source categories.
+ const demoIndex=/^complaint-(\d+)$/.exec(r._key)?.[1];
+ if(demoIndex!=null&&!r._sourceSample){
+  const current=complaintCategoryFields.map(field=>r[field]);
+  const generated=current.every(value=>value===current[0])&&/^(禽肉类|蛋品类|蔬菜类|粮油类)$/.test(current[0]);
+  if(generated||current.every(value=>!value||value==='—')){
+   const path=complaintDemoCategories[Number(demoIndex)%complaintDemoCategories.length];
+   complaintCategoryFields.forEach((field,i)=>{r[field]=path[i]});
+  }
+ }
+ // Never infer food-safety responsibility during migration.
+ const defaults={'涉及金额':null,'处理反馈':'—','日报日期':'—','食安事件责任方':''};
+ Object.entries(defaults).forEach(([k,v])=>{if(r[k]===undefined)r[k]=v});
 }
 
 function generalDetail(p,r){
@@ -614,7 +636,10 @@ function generalDetail(p,r){
  }
  if(p.id==='driver')return panel('基本信息',infoHTML(p.columns.filter(f=>f.name!=='操作'),r))+panel('驾驶证信息',infoHTML(p.tabs[0].fields,r))+panel('健康证信息',infoHTML(p.healthFields,r));
  if(p.id==='supplier'){const fields=[...new Map([...p.columns,...tabs.filter(t=>t.mode==='info').flatMap(t=>t.fields)].filter(f=>f.name!=='操作').map(f=>[f.name,f])).values()];return panel('基本信息与营业执照',infoHTML(fields,r))+tabs.filter(t=>t.mode!=='info').map(t=>panel(t.name,`<div class="tab-body">${subtableHTML(t)}</div>`)).join('')}
- return (p.kind==='consumer-report'?reportSummaryHTML((p.reportDetailColumns||p.columns).filter(f=>f.name!=='操作'),r):panel('基本信息',infoHTML([...p.columns.filter(f=>!f.listOnly&&f.name!=='操作'),...(p.detailFields||[])],r)))+(p.id==='complaint'?complaintTrackingHTML(r):'')+(p.id==='public-report'&&r._closedAt?panel('关闭记录',infoHTML([{name:'关闭时间'},{name:'关闭人'},{name:'关联事件'},{name:'关闭原因'}],{'关闭时间':r._closedAt,'关闭人':r._closedBy,'关联事件':r._closeEvent||'—','关闭原因':r._closeReason||'历史关闭记录'})):'')+(tabs.length?`<section class="panel"><div class="tabs">${tabs.map((t,i)=>btn(t.name,'tab',`tab ${state.tab===i?'active':''}`,`data-num="${i}"`)).join('')}</div><div class="tab-body">${subtableHTML(tabs[state.tab]||tabs[0])}</div></section>`:'');
+ const detail=p.showDetailTabs===false
+  ?tabs.map(t=>panel(t.name,`<div class="tab-body">${subtableHTML(t)}</div>`)).join('')
+  :(tabs.length?`<section class="panel"><div class="tabs">${tabs.map((t,i)=>btn(t.name,'tab',`tab ${state.tab===i?'active':''}`,`data-num="${i}"`)).join('')}</div><div class="tab-body">${subtableHTML(tabs[state.tab]||tabs[0])}</div></section>`:'');
+ return (p.kind==='consumer-report'?reportSummaryHTML((p.reportDetailColumns||p.columns).filter(f=>f.name!=='操作'),r):panel('基本信息',infoHTML([...p.columns.filter(f=>!f.listOnly&&f.name!=='操作'),...(p.detailFields||[])],r)))+(p.id==='public-report'&&r._closedAt?panel('关闭记录',infoHTML([{name:'关闭时间'},{name:'关闭人'},{name:'关联事件'},{name:'关闭原因'}],{'关闭时间':r._closedAt,'关闭人':r._closedBy,'关联事件':r._closeEvent||'—','关闭原因':r._closeReason||'历史关闭记录'})):'')+detail;
 }
 function reportDisplayHTML(html){return ['report','consumer-report'].includes(page().kind)?html.replace(/主表|子表|孙表/g,'').replace(/大仓/g,'仓储'):html}
 const reportLinkCache=new Map();
@@ -1420,7 +1445,7 @@ function openOverlay(title,body,footer='',type='dialog',task='',meta={}){state.o
 function renderOverlay(){const o=state.overlay;if(!o)return;let body=o.task==='report-materials'?reportConstituentsHTML(o):o.task==='trace-definition'?traceDefinitionHTML(o):o.task==='material-batch'?materialBatchHTML(o):o.task==='report-qualifications'?reportQualificationHTML():o.task==='detail'?generalDetail(page(),row()):o.task==='warehouse-storage'?warehouseStorageHTML():o.task==='report-child'?reportChildOverlayHTML(o):o.task==='template-coverage'?templateCoverageHTML(o):o.task==='template-associations'?templateAssociationModalHTML(o):o.task==='template-link-import'?templateImportModalHTML(o):o.task==='template-table-structure'?templateStructureModalHTML(o):o.body;const parent=o.returnOverlay;const behind=parent?overlayMarkup(parent,parent.task==='detail'?generalDetail(page(),row()):parent.task==='material-batch'?materialBatchHTML(parent):parent.body,true):'';$('#overlay-root').innerHTML=reportDisplayHTML(behind+overlayMarkup(o,body));applyDisplayTerms($('#overlay-root'));$$('[data-indeterminate]', $('#overlay-root')).forEach(el=>el.indeterminate=true);labelControls()}
 
 function closeOverlay(){const o=state.overlay;if(o?.returnOverlay){state.overlay=o.returnOverlay;renderOverlay();if(o.returnCardIndex!=null)$('[data-act=trace-card-view][data-num="'+o.returnCardIndex+'"]')?.focus();return}state.overlay=null;$('#overlay-root').innerHTML=''}
-function detailOverlay(index,tab=0){state.index=index;state.tab=tab;state.detailTables.clear();openOverlay(page().name+'详情','',page().id==='complaint'?btn('食安事件发送','complaint-open','primary')+btn('关闭','close-overlay','plain'):page().kind==='editable'?btn('编辑','overlay-edit','primary')+btn('关闭','close-overlay','plain'):'','drawer','detail')}
+function detailOverlay(index,tab=0){state.index=index;state.tab=tab;state.detailTables.clear();openOverlay(page().name+'详情','',page().id==='complaint'?btn('关闭','close-overlay','plain'):page().kind==='editable'?btn('编辑','overlay-edit','primary')+btn('关闭','close-overlay','plain'):'','drawer','detail')}
 function quickTable(title,fields,rows,task=''){openOverlay(title,tableHTML(page(),rows,fields.map(name=>({name}))),btn('关闭','close-overlay','plain'),'drawer',task)}
 function attach(name='附件'){openOverlay('附件预览',`<div class="attachment-preview">${icon('file')}<h3>${esc(name)}</h3><p>原型演示预览</p><p>源附件尚未接入。选择本地文件后可预览实际内容。</p><input id="preview-upload" type="file" accept=".pdf,image/*,.txt"></div>`,btn('关闭','close-overlay','plain'))}
 function editModal(p,isNew=false){state.editor={key:p.id+'-modal',isNew,values:isNew?{}:{...row()}};openOverlay((isNew?'新增':'编辑')+p.name,formHTML(p.form.length?p.form:p.columns.filter(f=>f.name!=='操作'),state.editor.values),btn('保存','save-modal','primary')+btn('取消','close-overlay','plain'),'dialog','edit')}
@@ -1553,7 +1578,6 @@ document.addEventListener('change',e=>{
 function rowAction(label,index){const p=page();state.index=index;state.tab=0;state.detailTables.clear();
  if(['role','user'].includes(p.id)&&['查看授权记录','查看变更记录'].includes(label)){showPermissionHistory();return}
  if(p.id==='overview'&&label==='溯源环节定义'){return}
- if(p.id==='complaint'&&label==='食安事件发送'){openComplaintEvent();return}
  if(['查看','详情','查看详情'].includes(label)){if(p.kind==='knowledge'&&row()._file){openOverlay('文档预览',`<iframe src="${row()._file.content}" title="文档预览" style="width:100%;height:60vh;border:0"></iframe>`,btn('关闭','close-overlay','plain'),'drawer');return}if(p.detailMode==='page')navigate(p.id,'detail',index);else detailOverlay(index);return}
  if(label==='编辑'){if(p.kind==='knowledge'){knowledgeModal(false);return}if(['template','link','alert','consumer','consumer-link'].includes(p.kind)){state.editor=null;navigate(p.id,'detail',index)}else editModal(p);return}
  if(p.id==='material'&&['关联溯源卡','关联原料溯源卡'].includes(label)){detailOverlay(index,p.tabs.findIndex(t=>t.mode==='material-trace-card'));return}
@@ -1598,7 +1622,22 @@ function settingsChanged(el){const c=state.components[state.componentIndex];if(!
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='filters-form')doSearch()});
 function doSearch(){if(page().id==='public-report')state.closedSelection=new Set();state.filters={};$$('[data-field]',$('#filters-form')).forEach(el=>{const n=el.dataset.field;if(el.dataset.part){state.filters[n]||={};state.filters[n][el.dataset.part]=el.value}else state.filters[n]=el.value});state.pageNo=1;render()}
 document.addEventListener('click',e=>{
+ const categoryPicker=$('.complaint-category-picker[open]');
+ if(categoryPicker&&!categoryPicker.contains(e.target))categoryPicker.open=false;
  const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act,p=page(),num=Number(el.dataset.num)||0;
+ if(act==='complaint-category-select'){
+  const picker=el.closest('.complaint-category-picker');
+  const trigger=$('.complaint-category-trigger',picker);
+  const value=el.dataset.categoryPath;
+  const label=displayTerms(readComplaintCategory(value).join(' / ')||'全部分类');
+  $('input[type=hidden]',picker).value=value;
+  $('span',trigger).textContent=label;
+  trigger.setAttribute('aria-label','客诉分类，'+label);
+  $$('[data-category-path]',picker).forEach(option=>option.setAttribute('aria-pressed',String(option===el)));
+  picker.open=false;
+  trigger.focus();
+  return;
+ }
  if(act==='report-materials'){e.preventDefault();if(el.dataset.index!=null)state.index=Number(el.dataset.index);openReportConstituents();return}
  if(act==='constituents-search'||act==='constituents-reset'){const o=state.overlay;if(o?.task!=='report-materials')return;o.query=act==='constituents-reset'?'':$('#constituents-query').value.trim();o.pageNo=1;renderDetailTable(el);return}
  if(act==='constituents-export'){const o=state.overlay,rows=filteredConstituents(o),headers=reportConstituentFields();if(!rows.length){toast('暂无可导出的数据');return}download(reportCSV({headers,rows:rows.map(r=>headers.map(f=>r[f]))}),'构成原料说明.csv');return}
@@ -1623,8 +1662,6 @@ document.addEventListener('click',e=>{
  if(act==='public-close-confirm'){confirmPublicClose();return}
  if(act==='public-clear-selection'){state.closedSelection=new Set();render();return}
  if(act==='alert-switch'){rememberEditor();const n=el.dataset.name;state.editor.values[n]=state.editor.values[n]===el.dataset.on?el.dataset.off:el.dataset.on;render();return}
- if(act==='complaint-open'){openComplaintEvent();return}
- if(act==='complaint-save'||act==='complaint-send'){saveComplaintEvent(act==='complaint-send');return}
  if(act==='nav'){navigate(el.dataset.page);return}if(act==='nav-group'){state.openGroups.has(el.dataset.group)?state.openGroups.delete(el.dataset.group):state.openGroups.add(el.dataset.group);render();return}
  if(act==='search'){e.preventDefault();doSearch();return}if(act==='reset'){if(p.id==='public-report')state.closedSelection=new Set();state.filters={};state.pageNo=1;render();return}if(act==='expand'){if(p.id==='public-report')state.closedSelection=new Set();state.filters={...state.filters};$$('[data-field]',$('#filters-form')).forEach(x=>{if(x.dataset.part){state.filters[x.dataset.field]||={};state.filters[x.dataset.field][x.dataset.part]=x.value}else state.filters[x.dataset.field]=x.value});state.expanded=!state.expanded;render();return}
  if(act==='warehouse-storage'){
@@ -1781,7 +1818,6 @@ document.addEventListener('change',async e=>{const el=e.target,o=state.overlay;
  if(el.hasAttribute('data-public-select-page')){state.closedSelection||=new Set();filteredRows(page()).slice((state.pageNo-1)*state.size,state.pageNo*state.size).filter(r=>r['报告状态']!=='已关闭').forEach(r=>el.checked?state.closedSelection.add(r._key):state.closedSelection.delete(r._key));render();return}
  if(page().kind==='alert'&&['告警覆盖类型','告警类型','告警级别'].includes(el.name)){rememberEditor();if(el.name==='告警覆盖类型')state.editor.values['适配模板范围']='';render();return}
 
- if(o?.task==='complaint-event'&&['complaint-is-food','complaint-party','complaint-target'].includes(el.id)){if(el.id==='complaint-party')$('#complaint-unit').value='';updateComplaintRoute();return}
  if(el.hasAttribute('data-import-link-id')&&o?.task==='template-link-import'){if(!o.readonly){el.checked?o.selected.add(el.dataset.importLinkId):o.selected.delete(el.dataset.importLinkId);renderOverlay();}return}
  if(el.hasAttribute('data-import-select-page')&&o?.task==='template-link-import'){if(!o.readonly){templateImportFiltered(o).slice(o.pageNo*o.size,(o.pageNo+1)*o.size).forEach(r=>el.checked?o.selected.add(r.id):o.selected.delete(r.id));renderOverlay();}return}
  if(el.hasAttribute('data-template-page-size')){o.size=Number(el.value);o.pageNo=0;renderOverlay();return}
@@ -1818,7 +1854,11 @@ document.addEventListener('keydown',e=>{
   tabs[e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+move+tabs.length)%tabs.length].click();
   return;
  }
- if(e.key==='Escape'){closeOverlay();return}
+ if(e.key==='Escape'){
+  const picker=el.closest('.complaint-category-picker[open]');
+  if(picker){picker.open=false;$('.complaint-category-trigger',picker).focus();return}
+  closeOverlay();return;
+ }
  if(e.key!=='Enter')return;
  if(el.id==='batch-material-query'){e.preventDefault();$('[data-act=material-batch-search]').click()}
  if(['association-code','association-name'].includes(el.id)){e.preventDefault();$('[data-act="association-search"]').click()}
@@ -2338,6 +2378,28 @@ function normalizeDishReport(r,i){
 
 function reportListValues(rows,field){
  return [...new Set(rows.map(row=>row[field]).filter(value=>value&&value!=='—'))].join('、')||'—';
+}
+
+function fillIncidentDemoReports(p,rows){
+ const pending=rows.flatMap(r=>{
+  const i=Number(r._key?.slice(p.id.length+1));
+  return !r._sourceSample&&r._key===`${p.id}-${i}`&&incidentReportFields.some(field=>r[field]==null)?[{r,i}]:[];
+ });
+ if(!pending.length)return;
+ const [dishField,forwardField,reverseField]=incidentReportFields;
+ const dishes=records(PAGES.find(page=>page.id==='reverse'));
+ const forward=records(PAGES.find(page=>page.id==='forward'));
+ for(const {r,i} of pending){
+  const dish=r[dishField]
+   ?dishes.find(report=>report['菜品溯源报告编码']===r[dishField])
+   :dishes.find(report=>report._key==='reverse-'+i);
+  const reverse=dish?dishReverseReports(dish):[];
+  const matchingForward=forward.filter(report=>reverse.some(source=>
+   source['原料编码']===report['原料编码']&&source['原料批次号']===report['原料批次号']));
+  r[dishField]??=dish?.['菜品溯源报告编码']??'—';
+  r[forwardField]??=reportListValues(matchingForward,'溯源报告编码');
+  r[reverseField]??=reportListValues(reverse,'溯源报告编码');
+ }
 }
 
 function consumerLinkedDishReport(r){
