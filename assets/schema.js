@@ -6455,16 +6455,6 @@ window.PAGES = [
         "match": "精准查询"
       },
       {
-        "name": "商品编码",
-        "type": "input",
-        "match": "精准查询"
-      },
-      {
-        "name": "商品名称",
-        "type": "input",
-        "match": "模糊查询"
-      },
-      {
         "name": "供应商编码",
         "type": "input",
         "match": "精准查询"
@@ -6474,11 +6464,6 @@ window.PAGES = [
         "type": "时间段",
         "match": "精准查询",
         "field": "发车时间"
-      },
-      {
-        "name": "是否温控",
-        "type": "input",
-        "match": "精准查询"
       }
     ],
     "columns": [
@@ -6498,31 +6483,7 @@ window.PAGES = [
         "name": "司机姓名"
       },
       {
-        "name": "商品编码"
-      },
-      {
-        "name": "商品名称"
-      },
-      {
-        "name": "商品行号"
-      },
-      {
-        "name": "计划数量"
-      },
-      {
-        "name": "实际数量"
-      },
-      {
-        "name": "签收数量"
-      },
-      {
-        "name": "是否温控"
-      },
-      {
         "name": "发车时间"
-      },
-      {
-        "name": "到店时间"
       },
       {
         "name": "更新时间"
