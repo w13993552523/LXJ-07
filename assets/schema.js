@@ -1089,163 +1089,123 @@ window.PAGES = [
     "filters": [
       {
         "name": "投诉日期",
-        "type": "时间段",
-        "default": "近30天",
-        "match": "闭区间查询"
+        "type": "时间段"
       },
       {
         "name": "投诉渠道",
-        "type": "下拉列表",
-        "default": "全部",
-        "match": "按源系统渠道值查询"
+        "type": "下拉列表"
       },
       {
-        "name": "一级分类/二级分类/三级分类",
-        "label": "客诉分类",
+        "name": "投诉类型树",
         "type": "树状单选",
-        "default": "全部",
-        "match": "按客诉分类查询"
+        "label": "客诉分类"
       },
       {
-        "name": "门店编码/门店名称",
+        "name": "门店编码",
         "type": "输入框",
-        "default": "/",
-        "match": "编码精确、名称模糊查询"
+        "match": "精准查询"
+      },
+      {
+        "name": "门店名称",
+        "type": "输入框",
+        "match": "模糊查询"
+      },
+      {
+        "name": "客诉编号",
+        "type": "输入框",
+        "match": "精准查询"
       },
       {
         "name": "投诉内容",
+        "type": "输入框"
+      },
+      {
+        "name": "处理人",
         "type": "输入框",
-        "default": "/",
         "match": "模糊查询"
       },
       {
-        "name": "处理人/负责人姓名",
+        "name": "负责人姓名",
         "type": "输入框",
-        "default": "/",
         "match": "模糊查询"
       },
       {
-        "name": "会员订单编码/POS订单编码",
+        "name": "会员订单编码",
         "type": "输入框",
-        "default": "/",
+        "match": "精准查询"
+      },
+      {
+        "name": "POS订单编码",
+        "type": "输入框",
         "match": "精准查询"
       }
     ],
     "columns": [
       {
+        "name": "客诉编号",
+        "sourceField": "serial_number",
+        "dataKey": "seq",
+        "description": "序号（客诉编号）"
+      },
+      {
         "name": "门店编码",
-        "description": "建议保留",
-        "note": "门店定位与溯源反查的核心标识"
+        "sourceField": "store_id",
+        "dataKey": "mdbh",
+        "description": "门店编号"
       },
       {
         "name": "门店名称",
-        "description": "建议保留",
-        "note": "门店展示名称，与编码配合定位"
-      },
-      {
-        "name": "门店负责人",
-        "description": "建议保留",
-        "note": "门店责任人，客诉责任定位与跟进联系人"
+        "sourceField": "store_name",
+        "dataKey": "mdm",
+        "description": "门店名"
       },
       {
         "name": "订单菜品",
-        "description": "建议保留",
-        "note": "投诉涉及菜品清单，客诉→菜品→批次溯源联动的核心字段"
-      },
-      {
-        "name": "就餐方式",
-        "description": "建议保留",
-        "note": "堂食/外卖/外带场景判断，影响溯源核查路径"
-      },
-      {
-        "name": "关联菜品溯源报告",
-        "description": "关联的菜品溯源报告编码",
-        "note": ""
-      },
-      {
-        "name": "关联原料正向溯源报告",
-        "description": "关联的原料正向溯源报告编码",
-        "listOnly": true
-      },
-      {
-        "name": "关联原料逆向溯源报告",
-        "description": "关联的原料逆向溯源报告编码",
-        "listOnly": true
-      },
-      {
-        "name": "投诉渠道",
-        "description": "建议保留",
-        "note": "渠道分布分析的核心维度"
-      },
-      {
-        "name": "评分",
-        "description": "建议保留",
-        "note": "顾客满意度量化，趋势分析核心"
+        "sourceField": "order_food",
+        "dataKey": "of"
       },
       {
         "name": "投诉日期",
-        "description": "建议保留",
-        "note": "时间轴与趋势分析核心"
+        "sourceField": "evaluation_day",
+        "dataKey": "eval"
       },
       {
-        "name": "时间",
-        "description": "建议保留",
-        "note": "投诉发生的精确时间点"
+        "name": "投诉渠道",
+        "sourceField": "data_sources",
+        "dataKey": "ds"
       },
       {
-        "name": "投诉内容",
-        "description": "建议保留",
-        "note": "客诉核心内容，分析的第一信息源"
-      },
-      {
-        "name": "涉及金额",
-        "description": "源客诉涉及金额，单位：元",
-        "note": ""
-      },
-      {
-        "name": "处理反馈",
-        "description": "源客诉处理反馈",
-        "note": ""
-      },
-      {
-        "name": "日报日期",
-        "description": "客诉纳入日报的日期",
-        "note": ""
-      },
-      {
-        "name": "食安事件责任方",
-        "description": "展示客诉记录中的责任归属",
-        "note": ""
-      },
-      {
-        "name": "一级分类",
-        "description": "建议保留",
-        "note": "分类统计一级维度"
-      },
-      {
-        "name": "二级分类",
-        "description": "建议保留",
-        "note": "分类统计二级维度"
+        "name": "综合评分",
+        "sourceField": "score",
+        "dataKey": "scor"
       },
       {
         "name": "三级分类",
-        "description": "建议保留",
-        "note": "含“原材料质量”等与溯源直接相关的细分类"
+        "sourceField": "complaint_type_name_3rd",
+        "dataKey": "ctnr3",
+        "description": "投诉类型三级分类名称（三级分类）"
       },
       {
-        "name": "营运区域",
-        "description": "建议保留",
-        "note": "区域维度统计分析"
+        "name": "处理人",
+        "sourceField": "handler",
+        "dataKey": "clr"
       },
       {
-        "name": "城市",
-        "description": "建议保留",
-        "note": "城市维度统计分析"
+        "name": "涉及金额",
+        "sourceField": "loss_amount",
+        "dataKey": "la"
       },
       {
-        "name": "差评涉及菜品",
-        "description": "建议保留",
-        "note": "与订单菜品互补，明确差评对应的责任菜品"
+        "name": "关联菜品溯源报告",
+        "dataKey": "glcp"
+      },
+      {
+        "name": "关联原料正向溯源报告",
+        "dataKey": "glyl"
+      },
+      {
+        "name": "关联原料逆向溯源报告",
+        "dataKey": "gly"
       }
     ],
     "tabs": [
@@ -1256,8 +1216,7 @@ window.PAGES = [
           {
             "name": "食安备注"
           }
-        ],
-        "note": ""
+        ]
       }
     ],
     "actions": [
@@ -1273,14 +1232,180 @@ window.PAGES = [
       "（2）涉及金额按源客诉同步展示，单位为元；客户姓名、投诉人电话等未定义字段不推断。",
       "（3）客诉与突发事件为平行关系，双方数据尚未通过编号关联，页面按未关联处理、不推断关联关系。"
     ],
-    "description": "查询客诉记录及处理反馈，查看投诉详情并维护食安备注。",
+    "description": "查询客诉记录、订单与处理反馈，查看关联溯源报告并维护食安备注。",
     "uiActions": [
       "查看"
     ],
     "detailMode": "drawer",
     "detailFields": [
       {
-        "name": "关联原料溯源报告"
+        "name": "源记录ID",
+        "sourceField": "id",
+        "dataKey": "id"
+      },
+      {
+        "name": "POS订单编码",
+        "sourceField": "pos_order_number",
+        "dataKey": "pon",
+        "description": "哗啦啦订单编码（POS订单编码）"
+      },
+      {
+        "name": "会员订单编码",
+        "sourceField": "member_order_number",
+        "dataKey": "mon"
+      },
+      {
+        "name": "餐总",
+        "sourceField": "store_boss",
+        "dataKey": "sb"
+      },
+      {
+        "name": "配送方式",
+        "sourceField": "delivery_method",
+        "dataKey": "dm"
+      },
+      {
+        "name": "就餐方式",
+        "sourceField": "dine_method",
+        "dataKey": "dine"
+      },
+      {
+        "name": "投诉时间",
+        "sourceField": "evaluation_time",
+        "dataKey": "sjts",
+        "description": "时间（投诉精确时间点）"
+      },
+      {
+        "name": "投诉内容",
+        "sourceField": "comment_content",
+        "dataKey": "tsnr"
+      },
+      {
+        "name": "处理反馈",
+        "sourceField": "deal_back",
+        "dataKey": "db"
+      },
+      {
+        "name": "投诉类型ID",
+        "sourceField": "complaint_type_id",
+        "dataKey": "tsli",
+        "description": "投诉类型id"
+      },
+      {
+        "name": "投诉类型",
+        "sourceField": "complaint_type",
+        "dataKey": "tslx"
+      },
+      {
+        "name": "投诉类型树",
+        "sourceField": "complaint_type_tree",
+        "dataKey": "tsms"
+      },
+      {
+        "name": "投诉明细ID",
+        "sourceField": "complaint_details_id",
+        "dataKey": "tsmi",
+        "description": "投诉明细id"
+      },
+      {
+        "name": "投诉明细",
+        "sourceField": "complaint_details",
+        "dataKey": "tumx"
+      },
+      {
+        "name": "三级分类ID",
+        "sourceField": "complaint_type_id_3rd",
+        "dataKey": "ctir3",
+        "description": "投诉类型三级分类id（三级分类）"
+      },
+      {
+        "name": "处理结果",
+        "sourceField": "deal_result",
+        "dataKey": "deal",
+        "description": "是否删除（处理结果）"
+      },
+      {
+        "name": "责任",
+        "sourceField": "responsibility",
+        "dataKey": "r"
+      },
+      {
+        "name": "营运区域",
+        "sourceField": "operating_area",
+        "dataKey": "oper"
+      },
+      {
+        "name": "城市",
+        "sourceField": "city",
+        "dataKey": "c"
+      },
+      {
+        "name": "营运公司",
+        "sourceField": "operating_company",
+        "dataKey": "yygs"
+      },
+      {
+        "name": "差评涉及菜品",
+        "sourceField": "negative_reviews",
+        "dataKey": "nr"
+      },
+      {
+        "name": "餐厅损失",
+        "sourceField": "store_loss",
+        "dataKey": "ctss"
+      },
+      {
+        "name": "日报日期",
+        "sourceField": "daily_date",
+        "dataKey": "dail"
+      },
+      {
+        "name": "图片链接",
+        "sourceField": "image_urls",
+        "dataKey": "iu"
+      },
+      {
+        "name": "删除标识",
+        "sourceField": "is_delete",
+        "dataKey": "delf",
+        "description": "删除标识（1-删除，0-正常）"
+      },
+      {
+        "name": "创建时间",
+        "sourceField": "create_time",
+        "dataKey": "ct"
+      },
+      {
+        "name": "修改时间",
+        "sourceField": "update_time",
+        "dataKey": "upda"
+      },
+      {
+        "name": "数据来源",
+        "sourceField": "source",
+        "dataKey": "sour"
+      },
+      {
+        "name": "负责人姓名",
+        "sourceField": "charge_name",
+        "dataKey": "char"
+      },
+      {
+        "name": "下单时间",
+        "sourceField": "evaluation_time",
+        "dataKey": "xdsj"
+      },
+      {
+        "name": "菜品编码",
+        "dataKey": "dc"
+      },
+      {
+        "name": "套餐编码",
+        "dataKey": "tcbm"
+      },
+      {
+        "name": "套餐名称",
+        "dataKey": "tcmc"
       }
     ]
   },
@@ -1295,153 +1420,129 @@ window.PAGES = [
     ],
     "filters": [
       {
-        "name": "事件编号",
+        "name": "工单ID",
         "type": "输入框",
-        "default": "/",
         "match": "精准查询"
       },
       {
-        "name": "事件名称",
-        "type": "输入框",
-        "default": "/",
-        "match": "模糊查询"
-      },
-      {
-        "name": "事件类型",
+        "name": "工单类型",
         "type": "下拉列表",
-        "default": "全部",
-        "match": "按源系统事件类型查询"
+        "match": "精准查询"
       },
       {
-        "name": "发生时间",
-        "type": "时间段",
-        "default": "/",
-        "match": "闭区间查询"
+        "name": "提交时间",
+        "type": "时间段"
       },
       {
-        "name": "所属门店",
+        "name": "门店编码",
         "type": "输入框",
-        "default": "/",
+        "match": "精准查询"
+      },
+      {
+        "name": "门店名称",
+        "type": "输入框",
         "match": "模糊查询"
+      },
+      {
+        "name": "报单状态",
+        "type": "下拉列表",
+        "match": "精准查询"
+      },
+      {
+        "name": "任务ID",
+        "type": "输入框",
+        "match": "精准查询"
+      },
+      {
+        "name": "原料编码",
+        "type": "输入框",
+        "match": "精准查询"
+      },
+      {
+        "name": "批次号",
+        "type": "输入框",
+        "match": "精准查询"
       }
     ],
     "columns": [
       {
-        "name": "事件编号",
-        "description": "建议保留",
-        "note": "事件唯一标识，详情入口"
+        "name": "工单ID",
+        "sourceField": "id",
+        "dataKey": "id"
       },
       {
-        "name": "事件名称",
-        "description": "建议保留",
-        "note": "事件摘要展示"
+        "name": "门店编码",
+        "sourceField": "store_code",
+        "dataKey": "scs"
       },
       {
-        "name": "事件类型",
-        "description": "建议保留",
-        "note": "分类统计维度（上报类型可信度有限，仅作参考）"
+        "name": "门店名称",
+        "sourceField": "store_name",
+        "dataKey": "mdmc"
       },
       {
-        "name": "事件等级",
-        "description": "建议保留",
-        "note": "分级统计与处置优先级判断"
+        "name": "工单类型",
+        "sourceField": "event_list",
+        "dataKey": "gdlx",
+        "description": "工单类型（事件类型，json）"
       },
       {
-        "name": "发生时间",
-        "description": "建议保留",
-        "note": "时间轴与趋势分析"
+        "name": "事件级别",
+        "sourceField": "event_level",
+        "dataKey": "el",
+        "description": "事件级别（事件等级）"
       },
       {
-        "name": "所属门店",
-        "description": "建议保留",
-        "note": "门店定位与溯源关联"
+        "name": "提交时间",
+        "sourceField": "create_time",
+        "dataKey": "tjsj",
+        "description": "提交时间（发生时间）"
       },
       {
-        "name": "上报人",
-        "description": "建议保留",
-        "note": "事件发起人，跟进联系线索"
+        "name": "上报人姓名",
+        "sourceField": "staff_name",
+        "dataKey": "ygxm",
+        "description": "员工姓名（上报人姓名）"
       },
       {
-        "name": "任务中心状态",
-        "description": "建议保留",
-        "note": "进行中/待审批/任务完成，处置进展跟踪核心，经确认全量拉取"
+        "name": "报单状态",
+        "sourceField": "status",
+        "dataKey": "bdzt",
+        "description": "报单状态（已提交、已撤回、已作废、已完成、已驳回）"
       },
       {
-        "name": "附件标记",
-        "description": "建议保留",
-        "note": "提示该事件是否带证据附件"
+        "name": "任务状态",
+        "sourceField": "task_status",
+        "dataKey": "rwzt",
+        "description": "任务状态（任务中心状态）"
       },
       {
-        "name": "关联菜品溯源报告",
-        "description": "关联的菜品溯源报告编码",
-        "listOnly": true
+        "name": "原料编码",
+        "dataKey": "mat",
+        "description": "物料编码"
+      },
+      {
+        "name": "供应商编码",
+        "dataKey": "scsu"
+      },
+      {
+        "name": "批次号",
+        "dataKey": "bchn"
       },
       {
         "name": "关联原料正向溯源报告",
-        "description": "关联的原料正向溯源报告编码",
-        "listOnly": true
+        "dataKey": "glyl"
       },
       {
         "name": "关联原料逆向溯源报告",
-        "description": "关联的原料逆向溯源报告编码",
-        "listOnly": true
-      }
-    ],
-    "tabs": [
+        "dataKey": "gly"
+      },
       {
-        "name": "事件明细",
-        "mode": "table",
-        "sortBy": "留言时间",
-        "fields": [
-          {
-            "name": "物料编码"
-          },
-          {
-            "name": "物料名称"
-          },
-          {
-            "name": "批次号"
-          },
-          {
-            "name": "数量"
-          },
-          {
-            "name": "供应商"
-          },
-          {
-            "name": "处理方式"
-          },
-          {
-            "name": "姓名"
-          },
-          {
-            "name": "所属部门"
-          },
-          {
-            "name": "角色"
-          },
-          {
-            "name": "任务状态（进行中/待审批/任务完成）"
-          },
-          {
-            "name": "审批流转记录"
-          },
-          {
-            "name": "图片/文件列表"
-          },
-          {
-            "name": "留言人"
-          },
-          {
-            "name": "留言时间"
-          },
-          {
-            "name": "留言内容"
-          }
-        ],
-        "note": "按留言时间正序排列。"
+        "name": "更新时间",
+        "dataKey": "mt"
       }
     ],
+    "tabs": [],
     "actions": [
       {
         "name": "查看详情",
@@ -1453,29 +1554,94 @@ window.PAGES = [
     "rules": [
       "（1）任务中心数据拉取范围需要确认，是否基于当前任务关联人员有食安人员，还是按照任务类型拉取"
     ],
-    "description": "“突发事件记录”页面，包含查询条件、事件列表与事件详情。",
+    "description": "查询突发事件工单、任务状态、涉及原料批次和关联溯源报告。",
     "uiActions": [
       "查看"
     ],
     "detailMode": "drawer",
     "detailFields": [
       {
-        "name": "发生地点/所属门店"
+        "name": "解决方案",
+        "sourceField": "solution_list",
+        "dataKey": "solu",
+        "description": "解决方案（处理方式，json）"
       },
       {
-        "name": "预计时间描述"
+        "name": "任务是否已创建",
+        "sourceField": "task_create",
+        "dataKey": "rwsf",
+        "description": "任务是否已创建（0未创建1已创建）"
       },
       {
-        "name": "事件描述"
+        "name": "事件描述",
+        "sourceField": "remark",
+        "dataKey": "rema",
+        "description": "补充描述（事件描述）"
       },
       {
-        "name": "联系方式"
+        "name": "任务ID",
+        "sourceField": "task_id",
+        "dataKey": "task",
+        "description": "任务id"
       },
       {
-        "name": "创建时间"
+        "name": "战区名称",
+        "sourceField": "war_zone_name",
+        "dataKey": "wzn"
+      },
+      {
+        "name": "驳回原因",
+        "sourceField": "reject_reason",
+        "dataKey": "reje"
+      },
+      {
+        "name": "突发事件来源是否加盟",
+        "sourceField": "is_jm",
+        "dataKey": "ij",
+        "description": "突发事件来源是否加盟（1是）"
+      },
+      {
+        "name": "政府抽检提交类型",
+        "sourceField": "submit_type",
+        "dataKey": "zfcj",
+        "description": "政府抽检提交类型（0部门1门店）"
+      },
+      {
+        "name": "客户手机号",
+        "sourceField": "customer_phone",
+        "dataKey": "cust"
+      },
+      {
+        "name": "订单号",
+        "sourceField": "order_number",
+        "dataKey": "on"
+      },
+      {
+        "name": "赔付金额",
+        "sourceField": "compensation_amount",
+        "dataKey": "ca"
+      },
+      {
+        "name": "客户手机号（任务）",
+        "sourceField": "customer_phone_task",
+        "dataKey": "custrw"
+      },
+      {
+        "name": "渠道（任务）",
+        "sourceField": "channel_task",
+        "dataKey": "qdrw"
+      },
+      {
+        "name": "订单号（任务）",
+        "sourceField": "order_number_task",
+        "dataKey": "onrw"
+      },
+      {
+        "name": "赔付金额（任务）",
+        "sourceField": "compensation_amount_task",
+        "dataKey": "carw"
       }
-    ],
-    "showDetailTabs": false
+    ]
   },
   {
     "id": "knowledge",
@@ -1488,10 +1654,14 @@ window.PAGES = [
     ],
     "filters": [
       {
-        "name": "文档名称关键词",
+        "name": "文档名称",
         "type": "文本输入",
-        "default": "空",
-        "match": "模糊匹配文档名称与文档说明"
+        "match": "模糊查询"
+      },
+      {
+        "name": "文档说明",
+        "type": "文本输入",
+        "match": "模糊查询"
       },
       {
         "name": "文档分类",
@@ -1525,7 +1695,7 @@ window.PAGES = [
       },
       {
         "name": "文件格式",
-        "description": "系统按上传文件自动识别（PDF/Word/Excel/图片等）",
+        "description": "按上传文件自动识别 PDF、Word、Excel、PPT、图片等格式",
         "note": "只读"
       },
       {
@@ -1536,7 +1706,7 @@ window.PAGES = [
       {
         "name": "文档说明",
         "description": "上传时选填，用于摘要描述",
-        "note": "检索关键词匹配范围包含本字段"
+        "note": "可单独按文档说明检索"
       },
       {
         "name": "上传人",
@@ -1587,7 +1757,8 @@ window.PAGES = [
         "name": "文档名称"
       },
       {
-        "name": "文档分类"
+        "name": "文档分类",
+        "type": "下拉单选"
       },
       {
         "name": "文档说明"
@@ -1598,7 +1769,7 @@ window.PAGES = [
       "（2）知识库内容由客户上传与维护，平台提供分类与检索承载。",
       "（3）知识库面向食安部门使用,具备食安角色的用户可查看、下载与上传文档；修改与删除限上传人本人及知识库管理员，避免多人随意变更已沉淀的内容。文档修改采用直接替换方式，平台不保留历史版本、不提供版本回滚；删除需二次确认，删除后不可恢复。"
     ],
-    "description": "法规知识库与风险评估包含两部分：一是面向食安部门的自建知识库，内容由客户自行上传与维护，平台提供分类承载、检索与下载；二是外部系统跳转入口，法规知识库与风险评估界面与数据不在平台承载，仅在平台内提供跳转入口，用户点击后在新窗口打开对应系统。跳转地址待客户提供，地址确认前入口按待配置状态展示。",
+    "description": "按名称、说明、分类、格式或上传时间查找文档，管理本机资料和文档分类。",
     "uiActions": [
       "查看",
       "下载",
@@ -1619,364 +1790,231 @@ window.PAGES = [
     "filters": [
       {
         "name": "表单类型",
-        "type": "多选下拉列表",
-        "default": "全部/已纳入范围表单",
-        "match": "多选查询"
+        "type": "下拉列表",
+        "match": "精准查询"
       },
       {
-        "name": "门店/组织",
-        "type": "可搜索下拉列表",
-        "default": "/",
-        "match": "按授权范围查询"
+        "name": "检视单元编码",
+        "type": "输入框",
+        "match": "精准查询",
+        "field": "餐厅/检视单元编码",
+        "placeholder": "请输入餐厅编码"
+      },
+      {
+        "name": "检视单元名称",
+        "type": "输入框",
+        "match": "模糊查询",
+        "field": "餐厅/检视单元名称",
+        "placeholder": "请输入餐厅名称"
       },
       {
         "name": "检视日期",
-        "type": "时间段",
-        "default": "/",
-        "match": "闭区间查询"
+        "type": "时间段"
       },
       {
         "name": "检视结果",
         "type": "下拉列表",
-        "default": "全部",
-        "match": "按源系统结果值查询"
+        "match": "精准查询"
       },
       {
-        "name": "是否含不合格项",
+        "name": "是否发生一票否决",
         "type": "下拉列表",
-        "default": "全部",
-        "match": "过滤存在不合格检查项的记录"
-      },
-      {
-        "name": "状态",
-        "type": "下拉列表",
-        "default": "全部",
-        "match": "门店已确认/待审核"
+        "match": "精准查询"
       },
       {
         "name": "整改状态",
         "type": "下拉列表",
-        "default": "全部",
-        "match": "按整改与复核进展查询"
+        "detailField": "整改状态",
+        "match": "精准查询"
       }
     ],
     "columns": [
       {
-        "name": "检视单号",
-        "description": "源系统检视记录标识",
-        "note": "详情入口"
+        "name": "巡检主记录ID",
+        "sourceField": "id",
+        "dataKey": "id",
+        "description": "主键"
       },
       {
         "name": "表单类型",
-        "description": "所属巡检表单的类型",
-        "note": "列表筛选字段，支持多选"
+        "sourceField": "table_name",
+        "dataKey": "tn",
+        "description": "表名（表单类型）"
       },
       {
-        "name": "使用角色/检视主体",
-        "description": "该表单对应的检视角色或执行主体",
-        "note": "不同表单可按角色区分"
+        "name": "餐厅/检视单元编码",
+        "sourceField": "store_id",
+        "dataKey": "ctbm",
+        "description": "餐厅编码/检视单元编码"
       },
       {
-        "name": "门店",
-        "description": "被检视门店或组织",
-        "note": "带出所属营运区域"
-      },
-      {
-        "name": "检视单元/范围",
-        "description": "本次检视的单元划分",
-        "note": "以源系统字段为准"
+        "name": "餐厅/检视单元名称",
+        "sourceField": "store_name",
+        "dataKey": "ctmc",
+        "description": "餐厅名称/检视单元名称"
       },
       {
         "name": "检视日期",
-        "description": "实际检视发生时间",
-        "note": "不等同于上传时间"
+        "sourceField": "check_date",
+        "dataKey": "chec"
+      },
+      {
+        "name": "得分",
+        "sourceField": "score",
+        "dataKey": "dfzt",
+        "description": "得分（整体得分）"
+      },
+      {
+        "name": "得分率",
+        "sourceField": "score_ratio",
+        "dataKey": "dflz",
+        "description": "得分率（整体得分率）"
       },
       {
         "name": "检视结果",
-        "description": "源系统原始结果与评分",
-        "note": "保留原始口径"
+        "sourceField": "check_result",
+        "dataKey": "jsj",
+        "description": "检视结果（01优秀02合格03不合格）"
       },
       {
-        "name": "状态",
-        "description": "门店已确认/待审核等源系统状态",
-        "note": "按源系统状态展示"
+        "name": "提交状态",
+        "sourceField": "commit_status",
+        "dataKey": "tjzt",
+        "description": "提交状态（01保存02提交03店老板确认04超时05待审核06通过07驳回）。数中取06状态"
       },
       {
-        "name": "整改状态",
-        "description": "整改与复核进展",
-        "note": "整改动作在源系统完成"
-      },
-      {
-        "name": "最近同步时间",
-        "description": "最近成功采集时间",
-        "note": "保留同步异常提示"
-      },
-      {
-        "name": "操作",
-        "description": "详情",
-        "note": ""
+        "name": "更新时间",
+        "sourceField": "update_time",
+        "dataKey": "mt"
       }
     ],
     "tabs": [
       {
-        "name": "门店信息",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "门店编码"
-          },
-          {
-            "name": "门店名称"
-          },
-          {
-            "name": "检视月份"
-          },
-          {
-            "name": "营运战队"
-          },
-          {
-            "name": "营运区域"
-          },
-          {
-            "name": "店老板工号"
-          },
-          {
-            "name": "店老板"
-          },
-          {
-            "name": "创业/店长教练工号"
-          },
-          {
-            "name": "创业/店长教练"
-          },
-          {
-            "name": "评估部门"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "评估信息",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "评估人工号"
-          },
-          {
-            "name": "评估人"
-          },
-          {
-            "name": "评估日期"
-          },
-          {
-            "name": "评估日期字段（评估业务日期）"
-          },
-          {
-            "name": "评估表目"
-          },
-          {
-            "name": "整体得分"
-          },
-          {
-            "name": "整体得分率"
-          },
-          {
-            "name": "是否一票否决"
-          },
-          {
-            "name": "产品卓越得分率"
-          },
-          {
-            "name": "干净卫生得分率"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "评估结果",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "亲切服务得分率"
-          },
-          {
-            "name": "团队提升得分率"
-          },
-          {
-            "name": "安全数据得分率"
-          },
-          {
-            "name": "团队养护得分率"
-          },
-          {
-            "name": "评估结果"
-          },
-          {
-            "name": "机会点数量"
-          },
-          {
-            "name": "评估状态"
-          },
-          {
-            "name": "建议整改项数量"
-          },
-          {
-            "name": "异常报备时间"
-          },
-          {
-            "name": "目标地址"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "过程与报备",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "报备所在地址"
-          },
-          {
-            "name": "报备原因"
-          },
-          {
-            "name": "图片"
-          },
-          {
-            "name": "巡检开始时间"
-          },
-          {
-            "name": "巡检结束时间"
-          },
-          {
-            "name": "停留时间"
-          },
-          {
-            "name": "是否删除"
-          },
-          {
-            "name": "评估结果确认日期"
-          }
-        ],
-        "note": ""
-      },
-      {
-        "name": "检查项明细",
+        "name": "巡检整改明细",
         "mode": "table",
         "fields": [
           {
-            "name": "门店编码"
+            "name": "整改明细ID",
+            "sourceField": "detail_id",
+            "dataKey": "dtid"
           },
           {
-            "name": "门店名称"
+            "name": "主信息编码",
+            "sourceField": "info_id",
+            "dataKey": "info",
+            "description": "主信息编码（关联 cp_check_info）。关联主表主键cp_check_info.id"
           },
           {
-            "name": "检视月份"
+            "name": "项目编码",
+            "sourceField": "project_id",
+            "dataKey": "proj"
           },
           {
-            "name": "营运战队"
+            "name": "检查项",
+            "sourceField": "project_name",
+            "dataKey": "xmjc",
+            "description": "项目（检查项）"
           },
           {
-            "name": "营运区域"
+            "name": "是否发生一票否决",
+            "sourceField": "is_reject",
+            "dataKey": "ir"
           },
           {
-            "name": "店老板工号"
+            "name": "检视细则",
+            "sourceField": "check_detail",
+            "dataKey": "jcmx",
+            "description": "检查明细（检视细则）"
           },
           {
-            "name": "店老板"
+            "name": "分值",
+            "sourceField": "point",
+            "dataKey": "poin"
           },
           {
-            "name": "创业/店长教练工号"
+            "name": "扣分",
+            "sourceField": "deduct_point",
+            "dataKey": "dp"
           },
           {
-            "name": "创业/店长教练"
+            "name": "问题图片",
+            "sourceField": "problem_pic",
+            "dataKey": "prob",
+            "description": "问题图片。需要关联cp_check_file的object_id，再去关联cp_check_info_detail.detail_id"
           },
           {
-            "name": "检视部门"
+            "name": "是否需要整改",
+            "sourceField": "is_need_rectify",
+            "dataKey": "inr"
           },
           {
-            "name": "检视人工号"
+            "name": "整改照片",
+            "sourceField": "rectify_pic",
+            "dataKey": "rp",
+            "description": "餐厅整改后图片（整改照片）"
           },
           {
-            "name": "检视人"
+            "name": "整改状态",
+            "sourceField": "rectify_status",
+            "dataKey": "zgzt",
+            "description": "整改状态（01无需02待改03待审核04通过05不通过）"
           },
           {
-            "name": "检视日期"
+            "name": "预整改日期",
+            "sourceField": "rectify_date",
+            "dataKey": "rect",
+            "description": "整改日期（预整改日期）"
           },
           {
-            "name": "检视表目"
+            "name": "创建时间",
+            "sourceField": "create_time",
+            "dataKey": "ct"
           },
           {
-            "name": "项目"
+            "name": "更新时间",
+            "sourceField": "update_time",
+            "dataKey": "mt"
           },
           {
-            "name": "检视细则"
+            "name": "机会点状态",
+            "sourceField": "chance_status",
+            "dataKey": "cs",
+            "description": "机会点状态（1发生0未发生）"
           },
           {
-            "name": "分值"
+            "name": "问题说明",
+            "sourceField": "problem_remark",
+            "dataKey": "wtbz",
+            "description": "问题备注（问题说明）"
           },
           {
-            "name": "机会点分数"
+            "name": "机会点说明",
+            "sourceField": "chance_mark",
+            "dataKey": "jhds"
           },
           {
-            "name": "机会点"
+            "name": "机会点分值",
+            "sourceField": "opportunity_point",
+            "dataKey": "oppo"
           },
           {
-            "name": "是否发生一票否决"
+            "name": "拒绝整改原因",
+            "sourceField": "rectify_reject_reason",
+            "dataKey": "jjzg"
           },
           {
-            "name": "评估是否合格"
+            "name": "计分方式",
+            "sourceField": "score_type",
+            "dataKey": "jffs",
+            "description": "计分方式（0加分1减分）"
           },
           {
-            "name": "是否需要整改"
-          },
-          {
-            "name": "问题图片"
-          },
-          {
-            "name": "整改状态"
-          },
-          {
-            "name": "预整改日期"
-          },
-          {
-            "name": "机会点说明"
-          },
-          {
-            "name": "是否有奖励项"
-          },
-          {
-            "name": "员工工号姓名备注"
-          },
-          {
-            "name": "奖励金额"
-          },
-          {
-            "name": "是否重复机会点"
-          },
-          {
-            "name": "检查项名称"
-          },
-          {
-            "name": "检查结果"
-          },
-          {
-            "name": "问题说明/图片"
-          },
-          {
-            "name": "是否不合格标记"
-          },
-          {
-            "name": "整改责任人"
-          },
-          {
-            "name": "整改照片"
-          },
-          {
-            "name": "复核结果"
+            "name": "备注",
+            "sourceField": "remark",
+            "dataKey": "rk"
           }
         ],
-        "note": ""
+        "emptyNote": "暂无与此巡检主记录关联的整改明细。"
       }
     ],
     "actions": [
@@ -1989,14 +2027,112 @@ window.PAGES = [
     "form": [],
     "rules": [
       "（1）巡检数据只读展示，平台不提供巡检填报、整改上传与复核操作；食安人员查看的是巡检结果。",
-      "（2）表单数量可能多于四张且结构可能不完全一致，本节按两级结构设计，不绑定具体表单与字段。",
+      "仅展示提交状态为 06（通过）的巡检记录。整改明细的主信息编码关联巡检主记录 ID。",
       "（3）哪些表单纳入溯源范围由客户界定后按配置启用，未纳入的表单不在溯源平台展示。"
     ],
-    "description": "依据巡检系统的检视记录与检查项明细，供食安部门查看门店巡检结果与整改情况。",
+    "description": "查看已通过的巡检记录，以及通过主记录 ID 关联的整改明细。",
     "uiActions": [
       "查看"
     ],
-    "detailMode": "drawer"
+    "detailMode": "drawer",
+    "detailFields": [
+      {
+        "name": "表编码",
+        "sourceField": "table_id",
+        "dataKey": "tabl",
+        "description": "表编码（表单类型）"
+      },
+      {
+        "name": "餐厅类型",
+        "sourceField": "store_type",
+        "dataKey": "ctlx"
+      },
+      {
+        "name": "营运战区编码",
+        "sourceField": "operating_region_id_1st",
+        "dataKey": "oris"
+      },
+      {
+        "name": "营运战区",
+        "sourceField": "operating_region_name_1st",
+        "dataKey": "orns"
+      },
+      {
+        "name": "营运区域编码",
+        "sourceField": "operating_region_id_2nd",
+        "dataKey": "opdi"
+      },
+      {
+        "name": "营运区域",
+        "sourceField": "operating_region_name_2nd",
+        "dataKey": "oper"
+      },
+      {
+        "name": "评估员编码",
+        "sourceField": "instructor_id",
+        "dataKey": "pgyb"
+      },
+      {
+        "name": "评估员名称",
+        "sourceField": "instructor_name",
+        "dataKey": "pgym"
+      },
+      {
+        "name": "店老板/检视单元负责人编码",
+        "sourceField": "store_boss_id",
+        "dataKey": "sbi",
+        "description": "店老板编码/检视单元负责人编码"
+      },
+      {
+        "name": "店老板",
+        "sourceField": "store_boss",
+        "dataKey": "dlb"
+      },
+      {
+        "name": "检视人编码",
+        "sourceField": "check_person_id",
+        "dataKey": "cpi",
+        "description": "检视人编码（评估人工号）"
+      },
+      {
+        "name": "检视人",
+        "sourceField": "check_person",
+        "dataKey": "cp",
+        "description": "检视人（评估人）"
+      },
+      {
+        "name": "检查部门编码",
+        "sourceField": "check_dept_id",
+        "dataKey": "jcbm",
+        "description": "检查部门编码（01评估组02安全部03总经办）"
+      },
+      {
+        "name": "检视部门",
+        "sourceField": "check_dept_name",
+        "dataKey": "cdn",
+        "description": "检视部门（评估部门）"
+      },
+      {
+        "name": "开业日期",
+        "sourceField": "open_date",
+        "dataKey": "kyrq"
+      },
+      {
+        "name": "是否发生一票否决",
+        "sourceField": "is_reject",
+        "dataKey": "ir"
+      },
+      {
+        "name": "创建时间",
+        "sourceField": "create_time",
+        "dataKey": "ct"
+      },
+      {
+        "name": "是否24小时",
+        "sourceField": "is24Hour",
+        "dataKey": "is24"
+      }
+    ]
   },
   {
     "id": "overview",

@@ -182,3 +182,33 @@ button.plain:disabled{background:var(--light);color:rgba(0,128,66,.4);border-col
 .complaint-category-options li summary{cursor:pointer}
 .complaint-category-options li summary:hover,.complaint-category-options button:hover,
 .complaint-category-options button[aria-pressed=true]{background:var(--light);color:var(--primary)}
+
+/* 法规知识库 */
+.category-editor{display:flex;align-items:center;gap:12px}
+.category-editor label{white-space:nowrap}
+.category-editor input{flex:1;min-width:0}
+.category-error{margin:6px 0 0;color:var(--danger-dark);font-size:13px}
+.category-error:empty{display:none}
+.category-warning{padding:14px 16px;border:1px solid #f5caca;border-radius:6px;background:var(--danger-light)}
+.category-warning p{margin:0 0 12px;overflow-wrap:anywhere}
+.category-warning button+button{margin-left:8px}
+.category-list{margin:18px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.category-list li{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.category-label{overflow-wrap:anywhere}
+.category-list .muted{font-size:12px}
+.category-list button.category-remove{color:var(--danger-dark)}
+.knowledge-attachment{margin:0 22px 22px}
+.knowledge-attachment input[type=file]{height:auto;padding:10px;background:var(--info-light);width:100%}
+.knowledge-attachment input::file-selector-button{border:1px solid var(--line);border-radius:4px;background:white;color:var(--primary);padding:6px 12px;margin-right:10px;cursor:pointer}
+.knowledge-attachment .note{padding:8px 0;margin:0}
+#knowledge-selection{color:var(--muted);font-size:13px}
+#knowledge-selection>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line)}
+#knowledge-selection span{overflow-wrap:anywhere}
+.knowledge-format,#knowledge-selection strong{display:inline-block;font-size:12px;font-weight:500;line-height:22px;padding:0 8px;border-radius:4px;background:var(--light);color:var(--dark);overflow-wrap:anywhere;max-width:130px}
+@media(max-width:600px){
+ .category-editor{flex-wrap:wrap;gap:8px}
+ .category-editor label{width:100%}
+ .category-list li{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+ .category-list li>div{grid-row:1/3;grid-column:2}
+ .knowledge-attachment{margin:0 0 10px}
+}

@@ -42,6 +42,8 @@ const maodouReportMaterials=[
 const featuredMaodouMaterials=[maodouReportMaterials[0],maodouReportMaterials[2]];
 const maodouMaterialsWithoutKitchen=new Set(['1100002421','1200000096','1100002459','1100000103']);
 function options(name,page){
+ if(page.id==='knowledge')return knowledgeOptions(name);
+ if(page.id==='event'&&name==='报单状态')return Object.values(foodSafetyEnums[name]);
  const source=window.LXJ_SOURCE.pages[page.id];
  if(source&&/状态|经营类型|送货类型|配送方式/.test(name))return [...new Set(source.map(r=>r[name]).filter(Boolean))];
  if(name==='关联关系配置状态')return ['已配置','未配置','配置中'];
@@ -174,6 +176,7 @@ function sample(name,i,p){
  return '—';
 }
 function records(p){
+ if(p.id==='knowledge')return knowledgeRecords();
  if(p.id==='kitchen'&&!dataStore.kitchen){
   dataStore.kitchen=kitchenNames.map((name,i)=>({
    _key:'kitchen-demo-'+i,'央厨ID':'CK00'+(i+1),'央厨名称':name,'创建人':'食安管理员',
@@ -193,7 +196,7 @@ function records(p){
  if(!dataStore[p.id]){
   if(p.id==='dish-template-detail'){dataStore[p.id]=overviewDishTemplates(p);return dataStore[p.id]}
   const fs=[...p.columns,...(p.reportDetailColumns||[]),...(p.detailFields||[]),...(p.healthFields||[]),...p.form,...p.tabs.flatMap(t=>t.fields),...p.filters];
-  dataStore[p.id]=Array.from({length:p.id==='role'?rolePermissionExamples.length:24},(_,i)=>{const r={_key:p.id+'-'+i};fs.forEach(f=>r[f.name]=sample(f.name,i,p));return r});
+  dataStore[p.id]=Array.from({length:p.id==='role'?rolePermissionExamples.length:24},(_,i)=>{const r={_key:p.id+'-'+i};if(!foodSafetyPageIds.has(p.id))fs.forEach(f=>r[f.name]=sample(f.name,i,p));return r});
   if(p.id==='material-reverse')dataStore[p.id].forEach((r,i)=>{
    const dish=Math.floor(i/4),bom=[[0,2],[1],[0,4],[0,2],[2,4],[0,2,3]][dish],material=bom[i%4%bom.length];
    r['原料编码']='10000'+material;r['原料名称']=materialNames[material];r['_dishCode']='60000'+dish;
@@ -240,10 +243,7 @@ function records(p){
  if(p.id==='semi')dataStore[p.id].forEach((r,i)=>{for(const name of ['半成品编码','半成品名称'])if(!r[name]||r[name]==='—')r[name]=sample(name,i,p)});
  if(p.id==='dish-display')dataStore[p.id].forEach(r=>r['关联原料数量']=dishMaterialRelations(r).length);
  if(p.id==='feedback'){ensureFeedbackExample(dataStore[p.id]);dataStore[p.id].forEach(normalizeFeedback);}
- if(p.id==='complaint')dataStore[p.id].forEach(normalizeComplaint);
- if(p.id==='event')dataStore[p.id].forEach((r,i)=>{
-  if(!r._sourceSample&&r._key==='event-'+i)r['预计时间描述']??=sample('预计时间描述',i,p);
- });
+ if(foodSafetyPageIds.has(p.id))normalizeFoodSafetyRecords(p,dataStore[p.id]);
  if(['complaint','event'].includes(p.id))fillIncidentDemoReports(p,dataStore[p.id]);
  if(p.id==='return')appendReturnDemoRows(dataStore[p.id],sourceRevision);
  if(p.id==='loss')dataStore[p.id].forEach(normalizeLossRecord);
@@ -253,6 +253,7 @@ function records(p){
 function page(){return PAGES.find(p=>p.id===state.page)||PAGES[0]}
 function row(){const p=page(),ctx=state.routeContext;if(ctx&&location.hash.split('/')[1]==='detail'){const contextual=overviewContextRecord(p,ctx);if(contextual)return contextual}return records(p)[state.index]||records(p)[0]}
 function displayTerms(value,p=page()){
+ if(p.id==='knowledge')return String(value??'');
  const item=p.id==='dish'||p.id==='loss'?'菜品':'原料';
  let text=String(value??'');
  if(p.id==='dish')text=text.replace(/物料(?=类型|状态)/g,'菜品');
@@ -287,8 +288,10 @@ function applyDisplayTerms(root,p=page()){
  }
 }
 function toast(msg){const el=$('#toast');el.textContent=displayTerms(msg);el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',3000)}
-function status(v){const cls=/禁用|异常|不合格|停用/.test(v)?'danger':/草稿|待|未|部分|配置中/.test(v)?'warning':v==='—'||v==='已关闭'?'info':'';return `<span class="status ${cls}">${esc(v)}</span>`}
+function status(v,tone){const cls=tone??(/禁用|异常|不合格|停用/.test(v)?'danger':/草稿|待|未|部分|配置中/.test(v)?'warning':v==='—'||v==='已关闭'?'info':'');return `<span class="status ${cls}">${esc(v)}</span>`}
 function valueCell(name,v,p,i){
+ if(p.id==='event'&&name==='报单状态')return status(v,{'已提交':'warning','已撤回':'info','已作废':'info','已驳回':'danger'}[v]);
+ if(p.id==='knowledge'&&name==='文件格式')return `<span class="knowledge-format">${esc(v)}</span>`;
  if(p.id==='reverse'&&name==='关联原料'&&v!=='—')return `<a class="text" href="#report-materials" data-act="report-materials" data-index="${i}"><span class="truncate" title="${esc(v)}">${esc(v)}</span></a>`;
  if(name==='构成原料说明'&&['reverse','public-report'].includes(p.id))return `<a class="text report-material-description" href="#report-materials" data-act="report-materials">查看 ${reportConstituentRows(p,row()).length} 条原料记录</a>`;
  if(p.id==='overview'&&['正向溯源开始环节','逆向溯源开始环节','非必要溯源环节'].includes(name))return traceDefinitionCell(records(p)[i],name,i);
@@ -296,10 +299,16 @@ function valueCell(name,v,p,i){
  if(p.id==='feedback'&&name==='评价内容')return `<span class="feedback-summary" title="${esc(v)}">${esc(v)}</span>`;
  if(name==='操作')return actionsCell(p,i);
  if(name==='供应商资质'&&['forward','material-reverse'].includes(p.id))return `<a href="#supplier-qualifications" class="text" data-act="report-qualifications">查看供应商资质（${reportQualificationContext().rows.length} 条）</a>`;
+ if(foodSafetyPageIds.has(p.id)&&['图片链接','问题图片','整改照片'].includes(name)){
+  const urls=foodSafetyJsonList(v).filter(url=>/^https?:\/\//i.test(url));
+  if(!urls.length)return '—';
+  return urls.map((url,index)=>`<a class="text" href="${esc(url)}" target="_blank" rel="noopener noreferrer">查看图片${urls.length>1?' '+(index+1):''}</a>`).join(' · ');
+ }
+ if(p.id==='complaint'&&name===complaintCategoryFilter)return esc(complaintCategoryPath({[name]:v}).join(' / ')||'—');
  if(Array.isArray(v))return multiValueHTML(v);
  if(p.id==='driver'&&name==='健康证图片')return btn('查看健康证','driver-health-preview','text');
  if(p.id==='complaint'&&name==='涉及金额')return v!==null&&v!==''&&Number.isFinite(Number(v))?'¥ '+Number(v).toFixed(2):'—';
- if(p.id==='complaint'&&name==='食安事件责任方')return esc(v||'待定位');
+
  if(name==='消费者溯源开关')return switchHTML(v!=='禁用','toggle-switch',`data-index="${i}" data-field="${esc(name)}"`);
  if(name.includes('状态')||name==='是否有溯源卡'||name==='是否配置溯源模板')return status(v);
  if(v==='—'&&['营业执照','门店营业执照'].includes(name)&&['supplier','store'].includes(p.id))return '—';
@@ -327,7 +336,13 @@ function tableHTML(p,rows,fields=p.columns,main=false){
 }
 function control(f,v='',readonly=false,scope='filter'){
  if(scope==='filter'&&page().id==='complaint'&&f.name===complaintCategoryFilter)return complaintCategoryControl(f,v);
- const name=f.name,opts=options(name,page());
+ const name=f.name,opts=page().id==='event'&&name==='工单类型'
+  ?[...new Set(records(page()).flatMap(r=>eventTypeLabels(r[name])))]
+  :options(name,page());
+ if(scope==='filter'&&f.detailField&&page().id==='inspection'){
+  const values=Object.values(foodSafetyEnums[f.detailField]||{});
+  return `<select data-field="${esc(name)}"><option value="">全部</option>${values.map(value=>`<option ${v===value?'selected':''}>${esc(value)}</option>`).join('')}</select>`;
+ }
  const isSel=/下拉|选择|枚举|树/.test(f.type||'')||opts.length>0;
  const attr=`name="${esc(name)}" data-field="${esc(name)}" ${readonly?'disabled':''}`;
  if(/时间段|时间点|日期区间/.test(f.type||'')&&scope==='filter')return /段|区间/.test(f.type)?`<div class="date-range"><input type="date" ${attr} data-part="start" value="${esc(v?.start||'')}" aria-label="${esc(name)}开始"><span class="muted">至</span><input type="date" ${attr} data-part="end" value="${esc(v?.end||'')}" aria-label="${esc(name)}结束"></div>`:`<input type="date" ${attr} value="${esc(v)}">`;
@@ -335,11 +350,12 @@ function control(f,v='',readonly=false,scope='filter'){
  if(/说明|备注|变更说明/.test(name)&&scope==='form')return `<textarea ${attr} maxlength="${name==='配置说明'?100:500}" placeholder="请输入${esc(name)}">${esc(v)}</textarea>`;
  return `<input ${attr} ${readonly?'readonly':''} type="${/时间/.test(name)&&scope==='form'&&name!=='告警时间'?'datetime-local':/天数|数量|最佳赏味期/.test(name)?'number':'text'}" ${name==='配置名称'?'maxlength="20"':''} value="${esc(/时间/.test(name)&&scope==='form'&&name!=='告警时间'?String(v).replace(' ','T'):v==='—'?'':v)}" placeholder="${esc(f.placeholder||'请输入'+(f.label||name))}" autocomplete="off">`;
 }
-function filtersHTML(p){const visible=state.expanded?p.filters:p.filters.slice(0,6);return `<section class="panel filters"><form id="filters-form"><div class="filter-grid">${visible.map(f=>`<div class="field"><label for="f-${esc(f.name)}">${esc(f.label||f.name)}</label>${control(f,state.filters[f.name]||'')}</div>`).join('')}</div><div class="filter-footer">${ibtn('搜索','search','search','primary','type="submit"')}${btn('重置','reset','info','type="button"')}${p.filters.length>6?btn(state.expanded?'收起 ∧':'展开 ∨','expand','text','type="button"'):''}<span class="hint">${p.filters.length} 项查询条件 · 按更新时间倒序</span></div></form></section>`}
+function filtersHTML(p){const visible=state.expanded||foodSafetyPageIds.has(p.id)?p.filters:p.filters.slice(0,6);return `<section class="panel filters"><form id="filters-form"><div class="filter-grid">${visible.map((f,i)=>`<div class="field"${i>=6&&!state.expanded?' hidden':''}><label for="f-${esc(f.name)}">${esc(f.label||f.name)}</label>${control(f,state.filters[f.name]||'')}</div>`).join('')}</div><div class="filter-footer">${ibtn('搜索','search','search','primary','type="submit"')}${btn('重置','reset','info','type="button"')}${p.filters.length>6?btn(state.expanded?'收起 ∧':'展开 ∨','expand','text','type="button"'):''}<span class="hint">${p.filters.length} 项查询条件 · 按更新时间倒序</span></div></form></section>`}
 function filteredRows(p){
  const detailFilters=p.filters.filter(f=>f.detailField&&state.filters[f.name]);
  const listFilters=Object.entries(state.filters).filter(([name])=>!detailFilters.some(f=>f.name===name));
  return records(p).filter(r=>{
+  if(p.id==='inspection'&&r['提交状态']!=='通过')return false;
   if(p.id==='return'&&!includedReturnStatuses.has(returnStatusCode(r['处理状态'])))return false;
   if(detailFilters.length&&!subRows(p.tabs[0],r).some(line=>detailFilters.every(f=>{
    const value=String(line[f.detailField]??'');
@@ -357,16 +373,18 @@ function filteredRows(p){
     const actual=complaintCategoryPath(r);
     return readComplaintCategory(val).every((label,i)=>actual[i]===label);
    }
+   if(p.id==='event'&&name==='工单类型')return eventTypeLabels(r[name]).includes(val);
    if(p.id==='public-report'&&['原料编码','原料名称','原料批次号','供应商编码','供应商名称','关联原料报告编码'].includes(name))return publicScopeMatches(r);
    if(p.id==='user'&&name==='角色')return userRoleLabels(r).includes(val);
    if(p.id==='reverse'&&['原料编码','原料名称','关联原料溯源报告编码'].includes(name)){
     const key=name==='关联原料溯源报告编码'?'溯源报告编码':name;
     return dishReverseReports(r).some(source=>matchesDisplayText(source[key],val,name!=='原料名称',p));
    }
-   const composite=p.filters.find(f=>f.name===name)?.searchFields;
-   if(composite){
-    const query=val.trim();
-    return !query||composite.some(field=>matchesDisplayText(businessFieldValue(p,p.columns,r,field),query,false,p));
+   const composite=p.filters.find(f=>f.name===name);
+   if(p.id==='inspection'&&composite?.field)return matchesDisplayText(r[composite.field],val.trim(),composite.match==='精准查询',p);
+   if(composite?.searchFields){
+    const query=val.trim(),exact=foodSafetyPageIds.has(p.id)&&/精准|精确/.test(composite.match||'');
+    return !query||composite.searchFields.some(field=>matchesDisplayText(businessFieldValue(p,p.columns,r,field),query,exact,p));
    }
    const aliases={'原料批次号':'原料批次号','收货时间':'收货日期','发生日期':'损耗发生日期','数据更新时间':'最后更新时间','库存组织':'销售组织','门店/组织':'门店','门店':'适用门店'};if(!(name in r)&&aliases[name])name=aliases[name];const f=p.filters.find(f=>f.name===name);if(name==='菜品名称/编码')return String(r['菜品名称']).includes(val)||r['菜品编码']===val;
    if(name==='关联物料名称')return matchesDisplayText(r['关联物料'],val,false,p);
@@ -427,20 +445,31 @@ function listHTML(p){
  if(p.id==='overview'){records(p).forEach(r=>{const graph=overviewGraph(r);const supplierCount=graph.branches.reduce((sum,b)=>sum+b.suppliers.length,0);r['供应商模板状态']=!graph.supplierTemplateCount?'未配置':graph.supplierTemplateCount===supplierCount?'已配置':'部分配置';r['原料模板状态']=graph.materialTemplateCount===graph.branches.length?'已配置':graph.materialTemplateCount===0?'未配置':'部分配置';r['原料模板配置状态']=r['原料模板状态'];r['关联原料名称']=graph.branches.map(b=>b.node.name).join('，');r['关联原料类型']=graph.branches.length>1?'多品类关联':'单一关联'})}
  const matches=filteredRows(p);
  let rows=p.id==='material-reverse'&&!window.LXJ_SOURCE.publicDemo?[...matches].sort((a,b)=>Number(!!b._sourceTrace)-Number(!!a._sourceTrace)):matches;
+ if(foodSafetyPageIds.has(p.id)){
+  const field=p.id==='complaint'?'修改时间':'更新时间';
+  rows=[...rows].sort((a,b)=>String(b[field]??'').localeCompare(String(a[field]??'')));
+ }
+ if(p.id==='knowledge'){
+  const date=doc=>doc[knowledgeUpdateColumn]?.split(' / ')[1]||doc['上传时间']||'';
+  rows.sort((a,b)=>date(b).localeCompare(date(a)));
+ }
  const featuredKeys=p.id==='reverse'?[maodouDishReportKey]:p.id==='material-reverse'?featuredMaodouMaterials.map(m=>m.reverseKey):[];
  if(featuredKeys.length){
   const byKey=new Map(rows.map(r=>[r._key,r]));
   rows=[...featuredKeys.map(key=>byKey.get(key)).filter(Boolean),...rows.filter(r=>!featuredKeys.includes(r._key))];
  }
  const editable=canCreateListRecord(p);
- const add=editable?ibtn(p.kind==='knowledge'?'上传文档':'新增','new','plus','primary'):'';
+ const add=p.kind==='knowledge'
+  ?ibtn('分类管理','categories','gear','plain right')+ibtn('上传文档','new','plus','primary')
+  :editable?ibtn('新增','new','plus','primary'):'';
  return headingHTML(p,p.name,p.description,ibtn('刷新','refresh','refresh','plain'))+
  (p.id==='knowledge'?`<section class="panel"><div class="section-title">外部平台入口</div><div class="external-links">${btn('法规知识库 · 待配置','external','plain')}${btn('风险评估 · 待配置','external','plain')}</div></section>`:'')+
  filtersHTML(p)+`<section class="panel ${p.id==='public-report'?'public-report-list':''}" data-list-page="${esc(p.id)}">${p.id==='public-report'?publicReportSelectionHTML():''}<div class="table-toolbar"><h2>${esc(p.kind==='report'?'溯源报告列表':p.name+'列表')}</h2><span class="muted">${window.LXJ_SOURCE.pages[p.id]?'按业务源表结构展示演示数据':p.kind==='report'?'按批次归集 · 仅供查看':p.kind==='readonly'?'源系统同步数据':''}</span>${add}${p.id==='consumer'?btn('评价模板配置','survey-open','plain'):''}${p.id==='dish-display'?btn('按原料批量关闭展示','material-batch-open','primary'):''}${p.id==='location'?btn('批量添加','batch-import','plain'):''}${p.id==='warehouse'&&window.LXJ_SOURCE.warehouseStorage?btn('仓储存储记录','warehouse-storage','plain'):''}${canCreateTemplateVersion(p)?btn('新增版本','new-version','plain'):''}</div>${tableHTML(p,pageRows(rows,state),p.columns,true)}${pagination(rows.length)}</section><p class="note">当前展示为原型演示数据；${['readonly','report','consumer-report'].includes(p.kind)?'业务事实以源系统数据为准。':'配置操作保存在本机浏览器，可用于交互评审。'}</p>`;
 }
-function infoHTML(fields,r){return `<div class="info-grid">${fields.filter(f=>f.name!=='操作').map(f=>`<div class="info-item"><label>${esc(f.name)}</label><div class="value">${valueCell(f.name,businessFieldValue(page(),fields,r,f.name),page(),state.index)}</div></div>`).join('')}</div>`}
+function infoHTML(fields,r){return `<div class="info-grid">${fields.filter(f=>f.name!=='操作').map(f=>`<div class="info-item"><label${foodSafetyPageIds.has(page().id)?` title="${esc(f.description||f.name)}"`:''}>${esc(f.name)}</label><div class="value">${valueCell(f.name,businessFieldValue(page(),fields,r,f.name),page(),state.index)}</div></div>`).join('')}</div>`}
 function panel(title,body,tools=''){return `<section class="panel"><div class="section-title">${esc(title)}${tools?`<span class="right">${tools}</span>`:''}</div>${body}</section>`}
 function subRows(t,r=row()){
+ if(t.name==='巡检整改明细')return inspectionRectificationRows(t,r);
  if(r?._sourceSample){
   const reference=r._sourceDetailRefs?.[t.name];
   return window.LXJ_SOURCE.details?.[reference]||r._sourceTabs?.[t.name]||[];
@@ -559,7 +588,152 @@ function warehouseStorageHTML(){
  return window.LXJ_SOURCE.warehouseStorage.map(t=>panel(t.name,subtableHTML(t,window.LXJ_SOURCE.details[t.records]))).join('');
 }
 function chartHTML(){return `<svg class="chart" viewBox="0 0 760 180" role="img" aria-label="演示温度曲线，温度在零下18.4至零下17.2摄氏度之间"><path d="M50 25H730 M50 65H730 M50 105H730 M50 145H730" stroke="rgba(144,147,153,.2)"/><text x="8" y="30">−16℃</text><text x="8" y="70">−17℃</text><text x="8" y="110">−18℃</text><text x="8" y="150">−19℃</text><path d="M50 118L115 103L180 114L245 97L310 108L375 82L440 103L505 105L570 118L635 104L730 108" stroke="#008042" stroke-width="2" fill="none"/><path d="M50 105H730" stroke="#e6a23c" stroke-dasharray="5 4"/><text x="50" y="174">09:00</text><text x="245" y="174">09:30</text><text x="440" y="174">10:00</text><text x="680" y="174">10:30</text></svg>`}
-const complaintCategoryFilter='一级分类/二级分类/三级分类';
+const foodSafetyPageIds=new Set(['complaint','inspection','event']);
+const foodSafetyLegacyFields={
+ complaint:{'门店名称':['门店名'],'餐总':['门店负责人'],'综合评分':['评分'],'投诉时间':['时间'],'POS订单编码':['哗啦啦订单编码']},
+ inspection:{'巡检主记录ID':['检视单号'],'餐厅/检视单元编码':['门店编码'],'餐厅/检视单元名称':['门店名称','门店'],'营运战区':['营运战队'],'店老板/检视单元负责人编码':['店老板工号'],'检视人编码':['评估人工号'],'检视人':['评估人'],'检视部门':['评估部门'],'得分':['整体得分'],'得分率':['整体得分率'],'是否发生一票否决':['是否一票否决'],'更新时间':['最近同步时间']},
+ event:{'工单ID':['事件编号'],'门店名称':['所属门店'],'工单类型':['事件类型'],'事件级别':['事件等级'],'提交时间':['发生时间','创建时间'],'上报人姓名':['上报人'],'任务状态':['任务中心状态'],'客户手机号':['联系方式']},
+ rectification:{'检查项':['项目','检查项名称'],'问题说明':['问题备注'],'预整改日期':['整改日期'],'机会点分值':['机会点分数']}
+};
+const foodSafetyEnums={
+ '删除标识':{'0':'正常','1':'删除'},
+ '检查部门编码':{'01':'评估组','02':'安全部','03':'总经办'},
+ '检视结果':{'01':'优秀','02':'合格','03':'不合格'},
+ '提交状态':{'01':'保存','02':'提交','03':'店老板确认','04':'超时','05':'待审核','06':'通过','07':'驳回'},
+ '整改状态':{'01':'无需','02':'待改','03':'待审核','04':'通过','05':'不通过'},
+ '机会点状态':{'0':'未发生','1':'发生'},
+ '计分方式':{'0':'加分','1':'减分'},
+ '报单状态':{SUBMIT:'已提交',REVOKE:'已撤回',CANCEL:'已作废',COMPLETE:'已完成',REJECT:'已驳回'},
+ '任务是否已创建':{'0':'未创建','1':'已创建'},
+ '政府抽检提交类型':{'0':'部门','1':'门店'}
+};
+const foodSafetyBooleanFields=new Set(['是否发生一票否决','是否需要整改','是否24小时','突发事件来源是否加盟']);
+const foodSafetyPresent=value=>value!=null&&value!==''&&value!=='—';
+function foodSafetyEnumLabel(field,value){
+ if(!foodSafetyPresent(value))return value;
+ const lookup=foodSafetyBooleanFields.has(field)?{'0':'否','1':'是',false:'否',true:'是'}:foodSafetyEnums[field];
+ if(!lookup)return value;
+ const code=String(value).trim();
+ if(field==='报单状态'){
+  const labels=Object.values(lookup);
+  return lookup[code.toUpperCase()]||labels.find(label=>label===code||label==='已'+code)||code;
+ }
+ const key=Object.hasOwn(lookup,code)?code:code.padStart(2,'0');
+ return Object.hasOwn(lookup,key)?lookup[key]:value;
+}
+function foodSafetyJsonList(value){
+ if(typeof value==='string'&&/^[\[{]/.test(value.trim())){
+  try{return foodSafetyJsonList(JSON.parse(value));}catch{return [value];}
+ }
+ if(Array.isArray(value))return value.flatMap(foodSafetyJsonList);
+ if(value&&typeof value==='object')return foodSafetyJsonList(value.name??value.label??value.title??JSON.stringify(value));
+ return foodSafetyPresent(value)?[String(value)]:[];
+}
+function eventTypeLabels(value){return foodSafetyJsonList(value).flatMap(label=>label.split('、')).filter(Boolean);}
+function applyFoodSafetyFields(record,fields,group){
+ for(const {name,sourceField,dataKey} of fields){
+  const aliases=foodSafetyLegacyFields[group][name]||[];
+  const value=[record[name],record[dataKey],sourceField&&record[sourceField],...aliases.map(key=>record[key])].find(foodSafetyPresent);
+  if(!foodSafetyPresent(value))continue;
+  record[name]=['工单类型','解决方案'].includes(name)?foodSafetyJsonList(value).join('、'):foodSafetyEnumLabel(name,value);
+ }
+ return record;
+}
+function foodSafetyDemoRecord(id,i){
+ const j=i%6, code=String(i+1).padStart(4,'0'), date='2026-09-'+String(28-i%7);
+ const stamp=date+' 10:30:00', storeCode='51'+(41+j), storeName=storeNames[j];
+ const name=['周值班','吴值班','徐值班'][i%3];
+ const common={'门店编码':storeCode,'门店名称':storeName};
+ if(id==='complaint'){
+  const path=complaintDemoCategories[j];
+  return {...common,'源记录ID':'COMMENT-'+code,'客诉编号':'KS-202609-'+code,'订单菜品':dishNames[j],
+   'POS订单编码':'POS-202609-'+code,'会员订单编码':i%2?'':'MBR-202609-'+code,
+   '餐总':'门店负责人','处理人':name,'配送方式':i%2?'自提':'平台配送','就餐方式':i%2?'堂食':'外卖',
+   '投诉渠道':i%2?'门店反馈':'外卖平台','投诉日期':date,'投诉时间':stamp,
+   '综合评分':1+i%3,'投诉内容':'顾客反馈'+path.at(-1)+'，门店已登记核查。',
+   '处理反馈':'已联系门店核查，待补充调查结果','投诉类型ID':'CAT-'+(j+1),
+   '投诉类型':path[0],'投诉类型树':path,'投诉明细ID':'CAT-D-'+(j+1),'投诉明细':path.at(-1),
+   '三级分类ID':'CAT-L3-'+(j+1),'三级分类':path.at(-1),'营运区域':'区域 '+(1+j%3),
+   '城市':storeName.slice(0,2),'差评涉及菜品':dishNames[j],'涉及金额':[38,0,68.5,128,25,56][j],
+   '日报日期':date,'删除标识':'0','创建时间':stamp,'修改时间':stamp,'数据来源':'客诉系统',
+   '负责人姓名':['周店长','刘店长','程店长'][j%3],'下单时间':date+' 09:50:00','菜品编码':'60000'+j};
+ }
+ if(id==='inspection'){
+  return {'巡检主记录ID':'CHK-202609-'+code,'表编码':'CHECK-0'+(1+j%2),
+   '表单类型':i%2?'门店食安巡检':'门店综合检视','检视日期':date,'餐厅/检视单元编码':storeCode,
+   '餐厅/检视单元名称':storeName,'餐厅类型':i%2?'直营':'加盟','营运战区编码':'WAR-01','营运战区':'华东战区',
+   '营运区域编码':'AREA-0'+(1+j%3),'营运区域':'区域 '+(1+j%3),'评估员编码':'EMP-001',
+   '评估员名称':name,'店老板/检视单元负责人编码':'MGR-'+storeCode,'店老板':'门店负责人',
+   '检视人编码':'EMP-001','检视人':name,'检查部门编码':'01','检视部门':'评估组','开业日期':'2022-06-01',
+   '得分':[95,88,68][i%3],'得分率':['95%','88%','68%'][i%3],'是否发生一票否决':i%3===2?'1':'0',
+   '检视结果':['01','02','03'][i%3],'提交状态':'06','创建时间':stamp,'更新时间':stamp,'是否24小时':'0'};
+ }
+ const codes=Object.keys(foodSafetyEnums['报单状态']);
+ const statusCode=codes[i%codes.length];
+ return {...common,'工单ID':'EV-202609-'+code,'工单类型':['设备异常','食材质量异常','政府抽检'][i%3],
+  '提交时间':stamp,'事件级别':['一般','较重','严重'][i%3],'解决方案':'门店现场核查',
+  '任务是否已创建':'1','事件描述':'门店已登记异常并提交食安复核。','报单状态':statusCode,
+  '任务状态':{SUBMIT:'处理中',REVOKE:'已关闭',CANCEL:'已关闭',COMPLETE:'已完成',REJECT:'已关闭'}[statusCode],'任务ID':'TASK-202609-'+code,'战区名称':'华东战区','上报人姓名':name,
+  '突发事件来源是否加盟':'0','政府抽检提交类型':i%3===2?'1':'','赔付金额':i%2?0:38,
+  '渠道（任务）':'门店','更新时间':stamp};
+}
+function normalizeFoodSafetyRecords(p,rows){
+ const fields=[...p.columns,...p.detailFields];
+ for(const r of rows){
+  applyFoodSafetyFields(r,fields,p.id);
+  const index=Number(r._key?.slice(p.id.length+1));
+  if(r._sourceSample||!Number.isInteger(index)||r._key!==p.id+'-'+index)continue;
+  if(p.id==='complaint')normalizeComplaint(r);
+  const demo=foodSafetyDemoRecord(p.id,index);
+  // Refresh only the former generated examples, preserving source statuses.
+  if(p.id==='event'&&r['工单ID']===demo['工单ID']&&r['任务ID']===demo['任务ID']&&!r.status&&!r.bdzt&&
+    r['报单状态']===(index%2?'已完成':'已提交')&&r['任务状态']===(index%2?'已完成':'处理中')){
+   r['报单状态']=demo['报单状态'];
+   r['任务状态']=demo['任务状态'];
+  }
+  if(p.id==='complaint'&&!foodSafetyPresent(r['投诉类型树'])){
+   const legacyPath=complaintCategoryFields.map(field=>r[field]).filter(foodSafetyPresent);
+   if(legacyPath.length)demo['投诉类型树']=legacyPath;
+  }
+  for(const [name,value] of Object.entries(demo)){
+   if(!foodSafetyPresent(r[name]))r[name]=value;
+  }
+  applyFoodSafetyFields(r,fields,p.id);
+ }
+}
+function inspectionRectificationRows(t,parent){
+ const parentId=parent?.['巡检主记录ID'];
+ if(!foodSafetyPresent(parentId))return [];
+ const tables=window.LXJ_SOURCE.details;
+ const nested=parent._sourceTabs?.[t.name];
+ const shared=tables?.cp_check_info_detail??tables?.basedata_cp_check_info_detail;
+ const files=tables?.cp_check_file??tables?.basedata_cp_check_file??[];
+ let rows=nested??shared;
+ if(rows==null&&!parent._sourceSample&&/^inspection-\d+$/.test(parent._key)){
+  const sampleStatus=parent['检视结果']==='不合格'?'02':'04', date=parent['检视日期'];
+  rows=[
+   {'整改明细ID':parentId+'-01','主信息编码':parentId,'项目编码':'CP-01','检查项':'冷藏温度记录',
+    '检视细则':'核对冷藏设备温度及记录完整性','分值':5,'扣分':2,'是否发生一票否决':'0',
+    '是否需要整改':'1','整改状态':sampleStatus,'预整改日期':date,'问题说明':'温度记录缺项，需补充并复核。',
+    '机会点状态':'1','机会点说明':'规范每日温度记录','机会点分值':2,'计分方式':'1','创建时间':parent['创建时间'],'更新时间':parent['更新时间']},
+   {'整改明细ID':parentId+'-02','主信息编码':parentId,'项目编码':'CP-02','检查项':'原料批次标识',
+    '检视细则':'核对存放原料的批次标识','分值':5,'扣分':0,'是否发生一票否决':'0',
+    '是否需要整改':'0','整改状态':'01','机会点状态':'0','计分方式':'1','创建时间':parent['创建时间'],'更新时间':parent['更新时间']}
+  ];
+ }
+ return (rows??[]).map(r=>applyFoodSafetyFields({...r},t.fields,'rectification'))
+  .filter(r=>String(r['主信息编码']??'')===String(parentId))
+  .map(r=>{
+   if(foodSafetyPresent(r['整改明细ID'])){
+    const attachments=files.filter(f=>String(f.object_id??f.oi??'')===String(r['整改明细ID']));
+    const urls=attachments.map(f=>f.url??f.u).filter(foodSafetyPresent);
+    if(urls.length)r['问题图片']=urls;
+   }
+   return r;
+  });
+}
+
+const complaintCategoryFilter='投诉类型树';
 const complaintCategoryFields=['一级分类','二级分类','三级分类'];
 const complaintDemoCategories=[
  ['食品质量','原料问题','原材料质量'],
@@ -570,6 +744,8 @@ const complaintDemoCategories=[
  ['配送服务','送达问题','配送超时']
 ];
 function complaintCategoryPath(record){
+ const tree=foodSafetyJsonList(record[complaintCategoryFilter]);
+ if(tree.length)return tree.flatMap(value=>value.split(/\s*(?:\/|＞|>)\s*/)).map(value=>value.trim()).filter(Boolean);
  const values=complaintCategoryFields.map(field=>String(record[field]??'').trim());
  const missing=values.findIndex(value=>!value||value==='—');
  return missing<0?values:values.slice(0,missing);
@@ -577,7 +753,7 @@ function complaintCategoryPath(record){
 function readComplaintCategory(value){
  try{
   const path=JSON.parse(value);
-  if(Array.isArray(path)&&path.length<=complaintCategoryFields.length&&path.every(label=>typeof label==='string'))return path;
+  if(Array.isArray(path)&&path.every(label=>typeof label==='string'))return path;
  }catch{}
  return [];
 }
@@ -621,9 +797,7 @@ function normalizeComplaint(r){
    complaintCategoryFields.forEach((field,i)=>{r[field]=path[i]});
   }
  }
- // Never infer food-safety responsibility during migration.
- const defaults={'涉及金额':null,'处理反馈':'—','日报日期':'—','食安事件责任方':''};
- Object.entries(defaults).forEach(([k,v])=>{if(r[k]===undefined)r[k]=v});
+
 }
 
 function generalDetail(p,r){
@@ -1097,7 +1271,7 @@ function overviewShowRingTooltip(anchor){const ring=state.overviewRings?.find(r=
 function overviewHideRingTooltip(){const tooltip=$('#overview-ring-tooltip');if(tooltip)tooltip.hidden=true;}
 
 function detailHTML(p,r){
- if(p.listOnly)return listHTML(p);
+ if(p.listOnly||p.id==='inspection'&&r?.['提交状态']!=='通过')return listHTML(p);
  if(p.kind==='report')return reportHTML(p,r);
  if(p.kind==='overview')return overviewHTML(p,r);
  if(p.kind==='consumer-report')return headingHTML(p,'消费者溯源报告详情','查看公开信息与熔断情况',ibtn('返回','back','back','plain'))+`<div class="tabs">${consumerVisibleMaterials(r).map(m=>btn(m.name,'public-material',`tab ${consumerPreviewMaterial()?.code===m.code?'active':''}`,`data-num="${Number(m.code.slice(-1))}"`)).join('')}</div>`+generalDetail(p,r)+consumerReportHTML();
@@ -1444,7 +1618,7 @@ function consumerReportHTML(){if(row()['报告状态']==='已关闭')return pane
 function openOverlay(title,body,footer='',type='dialog',task='',meta={}){state.overlay={title,body,footer,type,task,...meta};renderOverlay()}
 function renderOverlay(){const o=state.overlay;if(!o)return;let body=o.task==='report-materials'?reportConstituentsHTML(o):o.task==='trace-definition'?traceDefinitionHTML(o):o.task==='material-batch'?materialBatchHTML(o):o.task==='report-qualifications'?reportQualificationHTML():o.task==='detail'?generalDetail(page(),row()):o.task==='warehouse-storage'?warehouseStorageHTML():o.task==='report-child'?reportChildOverlayHTML(o):o.task==='template-coverage'?templateCoverageHTML(o):o.task==='template-associations'?templateAssociationModalHTML(o):o.task==='template-link-import'?templateImportModalHTML(o):o.task==='template-table-structure'?templateStructureModalHTML(o):o.body;const parent=o.returnOverlay;const behind=parent?overlayMarkup(parent,parent.task==='detail'?generalDetail(page(),row()):parent.task==='material-batch'?materialBatchHTML(parent):parent.body,true):'';$('#overlay-root').innerHTML=reportDisplayHTML(behind+overlayMarkup(o,body));applyDisplayTerms($('#overlay-root'));$$('[data-indeterminate]', $('#overlay-root')).forEach(el=>el.indeterminate=true);labelControls()}
 
-function closeOverlay(){const o=state.overlay;if(o?.returnOverlay){state.overlay=o.returnOverlay;renderOverlay();if(o.returnCardIndex!=null)$('[data-act=trace-card-view][data-num="'+o.returnCardIndex+'"]')?.focus();return}state.overlay=null;$('#overlay-root').innerHTML=''}
+function closeOverlay(){const o=state.overlay;if(o?.previewURL)URL.revokeObjectURL(o.previewURL);if(o?.returnOverlay){state.overlay=o.returnOverlay;renderOverlay();if(o.returnCardIndex!=null)$('[data-act=trace-card-view][data-num="'+o.returnCardIndex+'"]')?.focus();return}state.overlay=null;$('#overlay-root').innerHTML=''}
 function detailOverlay(index,tab=0){state.index=index;state.tab=tab;state.detailTables.clear();openOverlay(page().name+'详情','',page().id==='complaint'?btn('关闭','close-overlay','plain'):page().kind==='editable'?btn('编辑','overlay-edit','primary')+btn('关闭','close-overlay','plain'):'','drawer','detail')}
 function quickTable(title,fields,rows,task=''){openOverlay(title,tableHTML(page(),rows,fields.map(name=>({name}))),btn('关闭','close-overlay','plain'),'drawer',task)}
 function attach(name='附件'){openOverlay('附件预览',`<div class="attachment-preview">${icon('file')}<h3>${esc(name)}</h3><p>原型演示预览</p><p>源附件尚未接入。选择本地文件后可预览实际内容。</p><input id="preview-upload" type="file" accept=".pdf,image/*,.txt"></div>`,btn('关闭','close-overlay','plain'))}
@@ -1578,7 +1752,7 @@ document.addEventListener('change',e=>{
 function rowAction(label,index){const p=page();state.index=index;state.tab=0;state.detailTables.clear();
  if(['role','user'].includes(p.id)&&['查看授权记录','查看变更记录'].includes(label)){showPermissionHistory();return}
  if(p.id==='overview'&&label==='溯源环节定义'){return}
- if(['查看','详情','查看详情'].includes(label)){if(p.kind==='knowledge'&&row()._file){openOverlay('文档预览',`<iframe src="${row()._file.content}" title="文档预览" style="width:100%;height:60vh;border:0"></iframe>`,btn('关闭','close-overlay','plain'),'drawer');return}if(p.detailMode==='page')navigate(p.id,'detail',index);else detailOverlay(index);return}
+ if(['查看','详情','查看详情'].includes(label)){if(p.kind==='knowledge'&&row()._file){openKnowledgeFile(row(),true);return}if(p.detailMode==='page')navigate(p.id,'detail',index);else detailOverlay(index);return}
  if(label==='编辑'){if(p.kind==='knowledge'){knowledgeModal(false);return}if(['template','link','alert','consumer','consumer-link'].includes(p.kind)){state.editor=null;navigate(p.id,'detail',index)}else editModal(p);return}
  if(p.id==='material'&&['关联溯源卡','关联原料溯源卡'].includes(label)){detailOverlay(index,p.tabs.findIndex(t=>t.mode==='material-trace-card'));return}
  if(label==='关联溯源卡'&&p.id==='semi'){openTraceCards();return}
@@ -1603,7 +1777,7 @@ function rowAction(label,index){const p=page();state.index=index;state.tab=0;sta
  if(label==='关闭溯源报告'){openPublicClose([row()._key]);return}
  if(label==='二维码'&&row()['报告状态']==='已关闭'){toast('报告已关闭，消费者不可查看');return}
  if(label==='二维码'){openOverlay('报告二维码','<div class="empty">小程序入口待配置</div><p class="note">PRD 中二维码方式待小程序方案确认；配置入口前不生成无效二维码。</p>',btn('关闭','close-overlay','plain'));return}
- if(label==='下载'){toast('源附件尚未接入，请上传本地文件后下载');return}if(label==='删除'&&p.id==='kitchen'){
+ if(label==='下载'){if(p.kind==='knowledge'){openKnowledgeFile(row(),false);return}toast('源附件尚未接入，请上传本地文件后下载');return}if(label==='删除'&&p.id==='kitchen'){
   const kitchen=row();
   if(kitchen)openOverlay('删除央厨信息',`<p>确认删除「${esc(kitchen['央厨名称'])}」（${esc(kitchen['央厨ID'])}）？</p>`,btn('取消','close-overlay','plain')+btn('删除','kitchen-delete','danger'),'dialog','kitchen-delete',{recordKey:kitchen._key});
   return;
@@ -1619,12 +1793,15 @@ function settingsChanged(el){const c=state.components[state.componentIndex];if(!
  if(['fuse','tag','logic','fuseMode','compare'].includes(k)){rememberEditor();render()}
  else if(k==='title'){$$('.phone-card h4')[state.componentIndex].textContent=displayTerms(v||c.type)}
 }
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='filters-form')doSearch()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='filters-form')doSearch();else if(e.target.id==='category-editor')saveKnowledgeCategory()});
 function doSearch(){if(page().id==='public-report')state.closedSelection=new Set();state.filters={};$$('[data-field]',$('#filters-form')).forEach(el=>{const n=el.dataset.field;if(el.dataset.part){state.filters[n]||={};state.filters[n][el.dataset.part]=el.value}else state.filters[n]=el.value});state.pageNo=1;render()}
 document.addEventListener('click',e=>{
  const categoryPicker=$('.complaint-category-picker[open]');
  if(categoryPicker&&!categoryPicker.contains(e.target))categoryPicker.open=false;
  const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act,p=page(),num=Number(el.dataset.num)||0;
+ if(act==='categories'){openKnowledgeCategories();return}
+ if(act==='category-rename'||act==='category-delete'){openKnowledgeCategories(act==='category-rename'?'rename':'delete',el.dataset.category);return}
+ if(act==='category-confirm'){saveKnowledgeCategory();return}
  if(act==='complaint-category-select'){
   const picker=el.closest('.complaint-category-picker');
   const trigger=$('.complaint-category-trigger',picker);
@@ -1723,7 +1900,7 @@ document.addEventListener('click',e=>{
  if(act==='overlay-edit'){closeOverlay();editModal(p);return}if(act==='save-modal'){const v=formValues();if(['role','user'].includes(p.id)&&!state.editor.isNew&&((v['状态']&&v['状态']!==row()['状态'])||(v['账号来源/状态']&&v['账号来源/状态']!==row()['账号来源/状态']))){rememberEditor();openOverlay('确认状态变更','<div class="field"><label>变更原因</label><textarea id="status-reason"></textarea></div>',btn('确认保存','status-save','primary')+btn('取消','close-overlay','plain'));return}saveEditor(p,false,true);return}
  if(act==='status-save'){const reason=$('#status-reason').value.trim();if(!reason){toast('请填写变更原因');return}state.editor.values['变更说明']=reason;saveEditor(p,false,true);return}
  if(act==='save-editor'||act==='publish-editor'){rememberEditor();saveEditor(p,act==='publish-editor');return}
- if(act==='attachment'){attach(el.dataset.name);return}if(act==='download'){if(row()._file){downloadDataURL(row()._file.content,row()._file.name)}else toast('源附件尚未接入');return}
+ if(act==='attachment'){attach(el.dataset.name);return}if(act==='download'){if(p.kind==='knowledge'){openKnowledgeFile(row(),false);return}if(row()._file){downloadDataURL(row()._file.content,row()._file.name)}else toast('源附件尚未接入');return}
  if(act==='toggle-switch'){state.index=Number(el.dataset.index)||0;openOverlay('消费者溯源开关',`<p>确认${row()[el.dataset.field]==='禁用'?'启用':'停用'}“${esc(row()['菜品名称'])}”的消费者溯源？</p><p class="note">该操作影响消费者可见信息。</p>`,btn('确认','confirm-switch','primary')+btn('取消','close-overlay','plain'),'dialog','toggle',{field:el.dataset.field});return}
  if(act==='confirm-switch'){const f=state.overlay.field;row()[f]=row()[f]==='禁用'?'启用':'禁用';persist();closeOverlay();render();toast('溯源开关已更新');return}
  if(act==='taste-save'){const days=Number($('#taste-days').value);if(!Number.isInteger(days)||days<1){toast('请输入正整数天数');return}row()['最佳赏味期']=String(days);persist();closeOverlay();render();toast('最佳赏味期已保存');return}
@@ -1789,17 +1966,23 @@ document.addEventListener('click',e=>{
   commitKitchens(records(p).filter(r=>r._key!==state.overlay.recordKey),'央厨信息已删除');
   return;
  }
- if(act==='delete-record'){records(p).splice(state.index,1);persist();closeOverlay();render();toast('文档已删除');return}
+ if(act==='delete-record'&&p.kind==='knowledge'){
+  const docs=records(p),doc=docs[state.index];
+  if(!doc||!commitKnowledge(docs.filter(item=>item!==doc)))return;
+  removeKnowledgeFiles([doc._file]);
+  closeOverlay();render();toast('文档已删除');return;
+ }
  if(act==='external'){toast('外部系统地址待客户提供');return}
  if(act==='batch-import'){openOverlay('批量添加库存地点',`<p class="note">下载模板、填写库存地点后上传CSV。必填门店编码、库存地点名称和库存地点类型。</p>${btn('下载模板','batch-template','plain')}<input id="batch-file" type="file" accept=".csv" style="margin-top:20px"><div id="batch-result"></div>`,btn('导入','batch-save','primary')+btn('取消','close-overlay','plain'));return}
  if(act==='batch-template'){download('\ufeff门店编码,门店名称,库存地点编码,库存地点名称,库存地点类型,库存地点说明\n5141,合肥政务万达店,51410001,冷冻库A01,冷冻库,冷冻原料存储\n','库存地点导入模板.csv');return}
  if(act==='batch-save'){if(!state.batchRows?.length){toast('请先上传有效CSV');return}records(p).unshift(...state.batchRows);persist();closeOverlay();render();toast('已导入 '+state.batchRows.length+' 条库存地点');return}
  if(act==='reset-data'){openOverlay('恢复演示数据','<p>将清除本原型保存在当前浏览器中的配置，重新生成演示记录。</p>',btn('恢复','confirm-reset','danger')+btn('取消','close-overlay','plain'));return}
- if(act==='confirm-reset'){dataStore={};localStorage.removeItem('lxj-prototype-v1');Object.keys(localStorage).filter(key=>key.startsWith(scopeStoragePrefix)).forEach(key=>localStorage.removeItem(key));state.editor=null;closeOverlay();navigate(p.id);toast('演示数据已恢复');return}
+ if(act==='confirm-reset'){removeKnowledgeFiles((dataStore.knowledge||[]).map(doc=>doc._file));dataStore={};localStorage.removeItem('lxj-prototype-v1');Object.keys(localStorage).filter(key=>key.startsWith(scopeStoragePrefix)).forEach(key=>localStorage.removeItem(key));state.editor=null;closeOverlay();navigate(p.id);toast('演示数据已恢复');return}
  if(act==='knowledge-save'){saveKnowledge();return}
 });
 document.addEventListener('input',e=>{const el=e.target;if(el.hasAttribute('data-route-progress')){controlDeliveryRoute(el,'seek');return}if(page().kind==='alert'&&['配置名称','配置说明'].includes(el.name)){const counter=$('[data-count-for="'+el.name+'"]');if(counter)counter.textContent=el.value.length+' / '+el.maxLength;}if(el.id==='nav-query'){state.navQuery=el.value;const pos=el.selectionStart;render();$('#nav-query').focus();$('#nav-query').setSelectionRange(pos,pos)}if(el.dataset.setting)settingsChanged(el);if(el.dataset.cond)state.conditions[Number(el.dataset.num)][el.dataset.cond]=el.value;});
 document.addEventListener('change',async e=>{const el=e.target,o=state.overlay;
+ if(el.id==='knowledge-file'){showKnowledgeSelection(el);return}
  if(o?.task==='template-coverage'){
   if(el.id==='coverage-supplier'){
    o.supplier=el.value;
@@ -1842,8 +2025,6 @@ document.addEventListener('change',async e=>{const el=e.target,o=state.overlay;
  if(el.id==='batch-file'){const text=await el.files[0].text(),lines=text.trim().replace(/^\ufeff/,'').split(/\r?\n/),heads=lines.shift().split(',');const required=['门店编码','库存地点名称','库存地点类型'];if(required.some(x=>!heads.includes(x))){toast('CSV缺少必填列');return}state.batchRows=lines.map((line,i)=>{const rr={_key:'import-'+Date.now()+'-'+i};line.split(',').forEach((v,j)=>rr[heads[j]]=v.trim());rr['状态']='启用';rr['创建时间']=rr['最后更新时间']='2026-10-12 18:30:00';return rr});if(state.batchRows.some(r=>required.some(n=>!r[n]))){toast('存在必填字段为空的行');state.batchRows=[];return}$('#batch-result').textContent='已校验 '+state.batchRows.length+' 条记录，点击导入完成'}
 });
 function asDataURL(file){return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(file)})}
-function knowledgeModal(isNew){state.editor={isNew,values:isNew?{}:{...row()}};openOverlay(isNew?'上传文档':'编辑文档',formHTML([{name:'文档名称'},{name:'文档分类'},{name:'文档说明'}],state.editor.values)+`<div class="field" style="padding:0 22px 22px"><label>文件（Word / Excel / PDF / 图片，≤5MB）</label><input id="knowledge-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.webp" ${isNew?'multiple':''}></div>`,btn('保存','knowledge-save','primary')+btn('取消','close-overlay','plain'),'dialog','knowledge')}
-async function saveKnowledge(){const values=formValues(),files=Array.from($('#knowledge-file').files);if(!values['文档名称']){toast('文档名称必填');return}if(state.editor.isNew&&!files.length){toast('请选择文件');return}if(files.some(f=>f.size>5*1024*1024)||files.length>10){toast('单个附件≤5MB，最多10个');return}if(!files.length){Object.assign(row(),values);persist();closeOverlay();render();toast('文档信息已保存');return}for(const f of files){const r={...values,'文档名称':files.length>1?f.name:values['文档名称'],'文件格式':f.name.split('.').pop().toUpperCase(),'文件大小':(f.size/1024).toFixed(1)+'KB','上传人':'食安管理员','上传时间':'2026-10-12 18:30:00',_file:{name:f.name,type:f.type,content:await asDataURL(f)}};if(state.editor.isNew)records(page()).unshift(r);else Object.assign(row(),r)}persist();closeOverlay();render();toast('文档已保存')}
 let dragItem=null;document.addEventListener('dragstart',e=>{const c=e.target.closest('[data-component],[data-palette]');if(!c)return;dragItem=c.dataset.palette!=null?{type:'new',index:Number(c.dataset.palette)}:{type:'move',index:Number(c.dataset.component)};e.dataTransfer.setData('text/plain',JSON.stringify(dragItem))});document.addEventListener('dragover',e=>{if(e.target.closest('#component-drop'))e.preventDefault()});document.addEventListener('drop',e=>{if(!e.target.closest('#component-drop')||!dragItem)return;e.preventDefault();rememberEditor();const dst=e.target.closest('[data-component]'),index=dst?Number(dst.dataset.component):state.components.length;if(dragItem.type==='new')state.components.splice(index,0,{type:componentTypes[dragItem.index],title:componentTypes[dragItem.index],config:{}});else{const c=state.components.splice(dragItem.index,1)[0];state.components.splice(Math.min(index,state.components.length),0,c)}state.componentIndex=Math.min(index,state.components.length-1);dragItem=null;render()});
 document.addEventListener('keydown',e=>{
  const el=e.target;
@@ -2381,24 +2562,38 @@ function reportListValues(rows,field){
 }
 
 function fillIncidentDemoReports(p,rows){
+ const requestedFields=p.id==='complaint'?incidentReportFields:incidentReportFields.slice(1);
  const pending=rows.flatMap(r=>{
   const i=Number(r._key?.slice(p.id.length+1));
-  return !r._sourceSample&&r._key===`${p.id}-${i}`&&incidentReportFields.some(field=>r[field]==null)?[{r,i}]:[];
+  const missingBatch=p.id==='event'&&r['批次号']==null;
+  return !r._sourceSample&&r._key===`${p.id}-${i}`&&(missingBatch||requestedFields.some(field=>r[field]==null))?[{r,i,missingBatch}]:[];
  });
  if(!pending.length)return;
  const [dishField,forwardField,reverseField]=incidentReportFields;
  const dishes=records(PAGES.find(page=>page.id==='reverse'));
  const forward=records(PAGES.find(page=>page.id==='forward'));
- for(const {r,i} of pending){
+ for(const {r,i,missingBatch} of pending){
   const dish=r[dishField]
    ?dishes.find(report=>report['菜品溯源报告编码']===r[dishField])
    :dishes.find(report=>report._key==='reverse-'+i);
   const reverse=dish?dishReverseReports(dish):[];
   const matchingForward=forward.filter(report=>reverse.some(source=>
    source['原料编码']===report['原料编码']&&source['原料批次号']===report['原料批次号']));
-  r[dishField]??=dish?.['菜品溯源报告编码']??'—';
-  r[forwardField]??=reportListValues(matchingForward,'溯源报告编码');
-  r[reverseField]??=reportListValues(reverse,'溯源报告编码');
+  if(p.id==='complaint')r[dishField]??=dish?.['菜品溯源报告编码']??'—';
+  if(p.id==='event'){
+   const material=reverse[0];
+   r['原料编码']??=material?.['原料编码']??'—';
+   r['批次号']??=material?.['原料批次号']??'—';
+   const sameBatch=report=>report['原料编码']===r['原料编码']&&report['原料批次号']===r['批次号'];
+   const incidentForward=matchingForward.filter(sameBatch);
+   const supplierCode=incidentForward[0]?.['供应商编码'];
+   if(foodSafetyPresent(supplierCode))r['供应商编码']??=supplierCode;
+   if(missingBatch||r[forwardField]==null)r[forwardField]=reportListValues(incidentForward,'溯源报告编码');
+   if(missingBatch||r[reverseField]==null)r[reverseField]=reportListValues(reverse.filter(sameBatch),'溯源报告编码');
+  }else{
+   r[forwardField]??=reportListValues(matchingForward,'溯源报告编码');
+   r[reverseField]??=reportListValues(reverse,'溯源报告编码');
+  }
  }
 }
 
