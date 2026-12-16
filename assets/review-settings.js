@@ -78,7 +78,7 @@ function dimensionScope(draft,dimension){
 }
 
 function menuPermissionActions(menu){
- const create=canCreateListRecord(menu)?[menu.kind==='knowledge'?'上传文档':'新增']:[];
+ const create=menu.kind==='knowledge'?['上传文档','分类管理']:canCreateListRecord(menu)?['新增']:[];
  const versions=menu.kind==='template'?['新增版本']:[];
  const exports=menu.kind==='report'?['导出']:[];
  return [...new Set([...menu.uiActions,...create,...versions,...exports,...(additionalMenuActions[menu.id]||[])])];
