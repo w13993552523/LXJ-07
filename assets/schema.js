@@ -6409,25 +6409,11 @@ window.PAGES = [
         "note": ""
       }
     ],
-    "tabs": [
-      {
-        "name": "驾驶证信息",
-        "mode": "info",
-        "fields": [
-          {
-            "name": "驾驶证"
-          },
-          {
-            "name": "预览"
-          }
-        ],
-        "note": ""
-      }
-    ],
+    "tabs": [],
     "actions": [
       {
         "name": "详情",
-        "description": "展示驾驶证信息\n支持预览",
+        "description": "展示司机基本信息及健康证图片，支持查看图片。",
         "note": ""
       }
     ],
@@ -6443,24 +6429,6 @@ window.PAGES = [
     ],
     "detailMode": "drawer",
     "healthFields": [
-      {
-        "name": "健康证编号"
-      },
-      {
-        "name": "健康证持有人"
-      },
-      {
-        "name": "健康证签发机构"
-      },
-      {
-        "name": "健康证签发日期"
-      },
-      {
-        "name": "健康证有效期至"
-      },
-      {
-        "name": "健康证状态"
-      },
       {
         "name": "健康证图片"
       }
@@ -6841,9 +6809,6 @@ window.PAGES = [
         "search": false,
         "fields": [
           {
-            "name": "发车单号"
-          },
-          {
             "name": "GPS时间"
           },
           {
@@ -6860,15 +6825,6 @@ window.PAGES = [
           },
           {
             "name": "发车单ID"
-          },
-          {
-            "name": "百度纬度"
-          },
-          {
-            "name": "百度经度"
-          },
-          {
-            "name": "创建人"
           }
         ],
         "note": "按 GPS 时间排列。演示坐标保留三位小数。"
@@ -6879,37 +6835,17 @@ window.PAGES = [
         "search": false,
         "fields": [
           {
-            "name": "发车单号"
-          },
-          {
-            "name": "发车时间"
-          },
-          {
-            "name": "设备编码"
-          },
-          {
-            "name": "湿度"
-          },
-          {
-            "name": "更新时间"
-          },
-          {
-            "name": "更新用户"
+            "name": "采集时间"
           },
           {
             "name": "线路"
           },
           {
-            "name": "状态"
-          },
-          {
             "name": "温度"
-          },
-          {
-            "name": "创建时间"
           }
         ],
-        "emptyNote": "样例未提供可关联的记录。"
+        "emptyNote": "样例未提供可关联的记录。",
+        "note": "样例缺少独立采集时间时，使用温度记录的创建时间。"
       }
     ],
     "actions": [
@@ -6932,15 +6868,6 @@ window.PAGES = [
     "detailMode": "page",
     "detailFields": [
       {
-        "name": "司机健康证"
-      },
-      {
-        "name": "批次号"
-      },
-      {
-        "name": "揽收数量"
-      },
-      {
         "name": "货主编码"
       },
       {
@@ -6950,37 +6877,13 @@ window.PAGES = [
         "name": "创建用户"
       },
       {
-        "name": "过期日期"
-      },
-      {
-        "name": "商品类别"
-      },
-      {
         "name": "更新用户"
-      },
-      {
-        "name": "订单明细ID"
       },
       {
         "name": "订单ID"
       },
       {
-        "name": "生产批号"
-      },
-      {
-        "name": "生产日期"
-      },
-      {
-        "name": "拒收数量"
-      },
-      {
         "name": "任务ID"
-      },
-      {
-        "name": "总毛重（kg）"
-      },
-      {
-        "name": "总体积（m³）"
       },
       {
         "name": "供应商编码"
@@ -6992,16 +6895,7 @@ window.PAGES = [
         "name": "生产商名称"
       },
       {
-        "name": "收货人单位编码"
-      },
-      {
-        "name": "收货人单位名称"
-      },
-      {
         "name": "WMS出库时间"
-      },
-      {
-        "name": "满载率"
       },
       {
         "name": "仓库名称"
@@ -7572,9 +7466,6 @@ window.PAGES = [
           },
           {
             "name": "生产商名称"
-          },
-          {
-            "name": "记录标识"
           },
           {
             "name": "创建人ID"

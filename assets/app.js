@@ -239,7 +239,7 @@ function records(p){
  if(p.id==='reverse')dataStore[p.id].forEach(normalizeDishReport);
  if(p.id==='public-report')dataStore[p.id].forEach(normalizeConsumerReport);
  if(['material','dish'].includes(p.id))normalizeMaterialMaster(p,dataStore[p.id]);
- if(['material','production','driver'].includes(p.id))dataStore[p.id].forEach((r,i)=>{const extra=detailDemoValues(i);[...(p.detailFields||[]),...(p.healthFields||[]),...p.tabs.filter(t=>t.name==='原料验收标准').flatMap(t=>t.fields)].forEach(f=>{if(r[f.name]==null)r[f.name]=extra[f.name]??'—'});if(p.id==='driver')r['健康证持有人']=r['司机姓名']});
+ if(['material','production','driver'].includes(p.id))dataStore[p.id].forEach((r,i)=>{const extra=detailDemoValues(i);[...(p.detailFields||[]),...(p.healthFields||[]),...p.tabs.filter(t=>t.name==='原料验收标准').flatMap(t=>t.fields)].forEach(f=>{if(r[f.name]==null)r[f.name]=extra[f.name]??'—'})});
  if(p.id==='semi')dataStore[p.id].forEach((r,i)=>{for(const name of ['半成品编码','半成品名称'])if(!r[name]||r[name]==='—')r[name]=sample(name,i,p)});
  if(p.id==='dish-display')dataStore[p.id].forEach(r=>r['关联原料数量']=dishMaterialRelations(r).length);
  if(p.id==='feedback'){ensureFeedbackExample(dataStore[p.id]);dataStore[p.id].forEach(normalizeFeedback);}
@@ -272,13 +272,14 @@ function applyDisplayTerms(root,p=page()){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  while(walker.nextNode()){
   const node=walker.currentNode,parent=node.parentElement;
-  if(parent.matches('textarea,script,style'))continue;
+  if(parent.matches('textarea,script,style,[data-literal-label]'))continue;
   const label=displayTerms(node.nodeValue,p);
   if(label===node.nodeValue)continue;
   if(parent.tagName==='OPTION'&&!parent.hasAttribute('value'))parent.value=parent.value;
   node.nodeValue=label;
  }
  for(const el of $$('[title],[placeholder],[aria-label],[alt]',root)){
+  if(el.hasAttribute('data-literal-label'))continue;
   for(const attr of ['title','placeholder','aria-label','alt']){
    const value=el.getAttribute(attr);
    if(value===null)continue;
@@ -472,7 +473,11 @@ function subRows(t,r=row()){
  if(t.name==='巡检整改明细')return inspectionRectificationRows(t,r);
  if(r?._sourceSample){
   const reference=r._sourceDetailRefs?.[t.name];
-  return window.LXJ_SOURCE.details?.[reference]||r._sourceTabs?.[t.name]||[];
+  const rows=window.LXJ_SOURCE.details?.[reference]||r._sourceTabs?.[t.name]||[];
+  if(page().id==='delivery'&&t.name==='温度信息'){
+   return rows.map(line=>({...line,'采集时间':[line['采集时间'],line['创建时间']].map(sourceValue).find(value=>value!=='—')??'—'}));
+  }
+  return rows;
  }
  return Array.from({length:13},(_,i)=>{let r={};t.fields.forEach(f=>r[f.name]=sample(f.name,i,page()));return r})}
 const hourInMs=60*60*1000;
@@ -808,7 +813,7 @@ function generalDetail(p,r){
   const table=tabs[0];
   return panel(table.name,`<div class="tab-body">${subtableHTML(table)}</div>`);
  }
- if(p.id==='driver')return panel('基本信息',infoHTML(p.columns.filter(f=>f.name!=='操作'),r))+panel('驾驶证信息',infoHTML(p.tabs[0].fields,r))+panel('健康证信息',infoHTML(p.healthFields,r));
+ if(p.id==='driver')return panel('基本信息',infoHTML(p.columns.filter(f=>f.name!=='操作'),r))+panel('健康证信息',infoHTML(p.healthFields,r));
  if(p.id==='supplier'){const fields=[...new Map([...p.columns,...tabs.filter(t=>t.mode==='info').flatMap(t=>t.fields)].filter(f=>f.name!=='操作').map(f=>[f.name,f])).values()];return panel('基本信息与营业执照',infoHTML(fields,r))+tabs.filter(t=>t.mode!=='info').map(t=>panel(t.name,`<div class="tab-body">${subtableHTML(t)}</div>`)).join('')}
  const detail=p.showDetailTabs===false
   ?tabs.map(t=>panel(t.name,`<div class="tab-body">${subtableHTML(t)}</div>`)).join('')
@@ -866,7 +871,8 @@ function forwardReportProducts(r){
 function isReverseReport(p=page()){return p.singleStoreReceipt||p.id==='reverse'}
 function isMaterialReport(p=page()){return p.id==='forward'||p.id==='material-reverse'}
 
-function reportVisibleFields(t){return t.fields.filter(f=>f.visible)}
+function reportRecordFields(t){return t.fields.filter(f=>f.visible)}
+function reportVisibleFields(t){return reportRecordFields(t).filter(f=>!f.hiddenInReport)}
 function reportValue(f,record,p,r,material,reportIndex=state.index){
  const key=f.key,name=f.name;
  if(key==='sequenceNo')return String(record+1);
@@ -917,15 +923,15 @@ function materialReverseContext(r){
 function materialReverseLinkedValue(f,t,ctx){
  const id=t.id;
  if(id==='tb_storeRecvRecord'){
-  return {guid:ctx.lineGuid,purchaseCode:ctx.receiptCode,purchaseOrdeNo:ctx.purchaseOrderNo,
-   storeCode:ctx.storeCode,sapStoreCode:ctx.storeCode,merchandiseCode:ctx.materialCode,batchCode:ctx.batchCode,
-   receivedQuantity:ctx.quantity,receivableQuantity:'100.0000',differenceQuantity:'2.0000',
-   makeDate:ctx.productionDate+' 00:00:00',supplier:ctx.supplierCode}[f.key];
+  return {guid:ctx.receiptGuid,purchaseCode:ctx.receiptCode,purchaseOrderNo:ctx.purchaseOrderNo,
+   storeCode:ctx.storeCode,sapStoreCode:ctx.storeCode,confirmTime:ctx.receiptTime,deleteFlag:'N',dcCode:ctx.warehouseCode,
+   purchaseDate:ctx.receiptTime.slice(0,10),confirmFlag:'2',shipDate:'2026-09-28 08:00:00'}[f.key];
  }
  if(id==='stb_storeRsecvRecord'){
-  return {guid:ctx.receiptGuid,purchaseCode:ctx.receiptCode,purchaseOrderNo:ctx.purchaseOrderNo,
-   storeCode:ctx.storeCode,sapStoreCode:ctx.storeCode,confirmTime:ctx.receiptTime,
-   purchaseDate:ctx.receiptTime.slice(0,10),confirmFlag:'2',shipDate:'2026-09-28 08:00:00'}[f.key];
+  return {guid:ctx.lineGuid,purchaseCode:ctx.receiptCode,purchaseOrdeNo:ctx.purchaseOrderNo,
+   storeCode:ctx.storeCode,sapStoreCode:ctx.storeCode,merchandiseCode:ctx.materialCode,batchCode:ctx.batchCode,
+   receivedQuantity:ctx.quantity,receivableQuantity:'100.0000',differenceQuantity:'2.0000',deleteFlag:'N',
+   makeDate:ctx.productionDate+' 00:00:00',supplier:ctx.supplierCode,unitName:'kg',purchaseUnitCode:'KG'}[f.key];
  }
  const shared={warehouseCode:ctx.warehouseCode,receiptCode:ctx.inboundCode,receiptId:ctx.inboundId,
   receiptDetailId:ctx.inboundDetailId,shipmentCode:ctx.outboundCode,shipmentId:ctx.outboundId,
@@ -947,7 +953,7 @@ function materialReverseReceiptHTML(p,r){if(!p.singleStoreReceipt)return '';cons
 function baseReportRecords(t,materialIndex=0,product){
  const p=page(),r=row(),materials=reportMaterials(p,r),material=product||materials[materialIndex]||materials[0],source=material?.sourceReport||r,ctx=isReverseReport(p)?materialReverseContext(source):null;
  const sourcePage=ctx?PAGES.find(x=>x.id==='material-reverse'):p,sourceIndex=ctx?records(sourcePage).indexOf(source):state.index,singleLine=t.id==='stb_storeRsecvRecord';
- return Array.from({length:t.type.startsWith('1-')||singleLine?1:12},(_,index)=>{const values={};reportVisibleFields(t).forEach(f=>{const linked=ctx?materialReverseLinkedValue(f,t,ctx):undefined;values[f.key]=linked===undefined?reportValue(f,index,sourcePage,source,material,sourceIndex):linked});return {_index:index,values,...(ctx?{_lineageKey:ctx.lineageKey,_storeReceiptGuid:ctx.receiptGuid}:{})}});
+ return Array.from({length:t.type.startsWith('1-')||singleLine?1:12},(_,index)=>{const values={};reportRecordFields(t).forEach(f=>{const linked=ctx?materialReverseLinkedValue(f,t,ctx):undefined;values[f.key]=linked===undefined?reportValue(f,index,sourcePage,source,material,sourceIndex):linked});return {_index:index,values,...(ctx?{_lineageKey:ctx.lineageKey,_storeReceiptGuid:ctx.receiptGuid}:{})}});
 }
 
 function reportCell(f,v){
@@ -988,6 +994,7 @@ const reportTableFilterModes=new Map([
 ]);
 const kitchenReportFilterOverrides={
  stb_materialInput:{material:true},
+ stb_materialInputSummary:{material:true},
  stb_materialReceipt:{mode:'date'},
  ftb_productionInspection:{mode:'none'}
 };
@@ -1000,9 +1007,10 @@ const reportDetailFilterOverrides={
    return reportRecords(delivery,materialIndex)[record._path[0]]?.values.outWmsTime;
   }}},
   tb_distRecord:{mode:'date'},
-  tb_storeRecvRecord:{date:{name:'收货时间',read(record,link,materialIndex){
-   const receipt=link.tables.find(table=>table.id==='stb_storeRsecvRecord');
-   return reportRecords(receipt,materialIndex,record._path)[0]?.values.purchaseDate;
+  tb_storeRecvRecord:{date:{name:'收货时间',key:'purchaseDate'}},
+  stb_storeRsecvRecord:{date:{name:'确认时间',read(record,link,materialIndex){
+   const receipt=link.tables.find(table=>table.id==='tb_storeRecvRecord');
+   return reportRecords(receipt,materialIndex)[record._path[0]]?.values.confirmTime;
   }}}
  }
 };
@@ -1026,7 +1034,7 @@ function reportDataTable(link,t,materialIndex,parentPath=[],inputIndex){
  const pageId=page().id,tableId=t.sourceTableId||t.id,reverseMaterial=isReverseReport();
  const overrides=reportDetailFilterOverrides[pageId]?.[tableId];
  const qualification=t.id==='summary_stb_suppQualInfo'||t.id==='summary_stb_supplyCapabilityList';
- const reverseMaterialSearch=reverseMaterial&&['stb_materialReceipt','stb_materialInput','ftb_productionInspection'].includes(tableId);
+ const reverseMaterialSearch=reverseMaterial&&['stb_materialReceipt','stb_materialInput','stb_materialInputSummary','ftb_productionInspection'].includes(tableId);
  const materialSearch=overrides?.material||reverseMaterialSearch;
  const firstWarehouseReceipt=tableId==='tb_whAcceptRecord'&&(pageId==='forward'&&link.upstream||reverseMaterial&&!link.upstream);
  const hideFilters=firstWarehouseReceipt||reverseMaterial&&(link.name==='物流配送'||t.id==='stb_storeRsecvRecord');
@@ -1045,8 +1053,13 @@ function reportDataTable(link,t,materialIndex,parentPath=[],inputIndex){
   return /^\d{4}-\d{2}-\d{2}$/.test(day)&&(!date.start||day>=date.start)&&(!date.end||day<=date.end);
  });
  const rows=pageRows(records,view);
- const children=reportNestedTables(link,t).filter(child=>!reportSectionTables(link).includes(child));
- const exportKey=registerReportExport(key,{name:link.name+'-'+t.name,headers:fields.map(f=>f.name),rows:records.map(r=>fields.map(f=>r.values[f.key]??'—'))});
+ const nested=reportNestedTables(link,t);
+ const children=nested.filter(child=>!reportSectionTables(link).includes(child)&&!fields.some(f=>f.relatedTable===child.id));
+ const cell=(f,record)=>{
+  const child=nested.find(table=>table.id===f.relatedTable);
+  return child?reportRelatedLink(link,child,materialIndex,record,inputIndex):reportCell(f,record.values[f.key]??'—');
+ };
+ const exportKey=registerReportExport(key,{name:link.name+'-'+t.name,headers:fields.map(f=>f.name),literalHeaders:fields.some(f=>f.literalLabel),rows:records.map(r=>fields.map(f=>r.values[f.key]??'—'))});
  const keywordLabel=qualification?'供应商编码或名称':materialSearch?'原料编码或名称':t.name+'关键词';
  const keywordPlaceholder=qualification?'供应商编码 / 供应商名称':materialSearch?'原料编码 / 原料名称':'搜索'+t.name;
  const keywordInput=showKeyword?`<input class="report-query" value="${esc(query)}" placeholder="${esc(keywordPlaceholder)}" aria-label="${esc(keywordLabel)}">`:'';
@@ -1054,7 +1067,7 @@ function reportDataTable(link,t,materialIndex,parentPath=[],inputIndex){
  const searchButtons=hasFilters?btn('搜索','report-search','primary')+btn('重置','report-reset','info'):'';
  return `<div class="${hasFilters?'sub-filter report-filter':'table-toolbar'}" ${hasFilters?`data-report-key="${esc(key)}"`:''}>
  ${keywordInput}${dateInputs}${searchButtons}${ibtn('导出','report-export','export','plain',`data-export-key="${esc(exportKey)}" ${records.length?'':'disabled'}`)}<span class="muted report-export-hint">${hasFilters?'导出当前筛选的全部':'共'} ${records.length} 条记录</span></div>
- <div class="table-scroll"><table class="data-table report-data-table"><thead><tr>${fields.map(f=>`<th data-field-key="${esc(f.key)}" title="${esc(f.description)}">${esc(f.name)}</th>`).join('')}${children.length?'<th class="sticky-action">关联记录</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr data-record-key="${esc(r._recordKey)}">${fields.map(f=>`<td>${reportCell(f,r.values[f.key]??'—')}</td>`).join('')}${children.length?`<td class="sticky-action report-related-links">${children.map(c=>reportRelatedLink(link,c,materialIndex,r,inputIndex)).join('')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${fields.length+(children.length?1:0)}" class="empty">暂无符合条件或可关联的记录</td></tr>`}</tbody></table></div>
+ <div class="table-scroll"><table class="data-table report-data-table"><thead><tr>${fields.map(f=>`<th data-field-key="${esc(f.key)}" ${f.literalLabel?'data-literal-label':''} title="${esc(f.description)}">${esc(f.name)}</th>`).join('')}${children.length?'<th class="sticky-action">关联记录</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr data-record-key="${esc(r._recordKey)}">${fields.map(f=>`<td>${cell(f,r)}</td>`).join('')}${children.length?`<td class="sticky-action report-related-links">${children.map(c=>reportRelatedLink(link,c,materialIndex,r,inputIndex)).join('')}</td>`:''}</tr>`).join('')||`<tr><td colspan="${fields.length+(children.length?1:0)}" class="empty">暂无符合条件或可关联的记录</td></tr>`}</tbody></table></div>
  ${pagination(records.length,view,'report',key)}`;
 }
 
@@ -1065,7 +1078,7 @@ function reportSectionTables(link){
 }
 const reportAnchorChildren=new Set(['stb_testResult','stb_testResultFile','stb_mfrQualInfo','stb_hasTempRecord',
  'stb_tempRouteRecord','stb_tempRecord','stb_routeRecord','stb_shippingManagement','stb_storeRsecvRecord',
- 'stb_materialReceipt','stb_materialInput','ftb_productionInspection']);
+ 'stb_materialReceipt','stb_productionProcess','stb_materialInputSummary','ftb_productionInspection']);
 function reportNavigation(link,sections,materialIndex){
  const anchors=link.tables.filter(t=>sections.includes(t)||reportAnchorChildren.has(t.sourceTableId||t.id));
  const labels={tb_distRecord:'物流配送',stb_materialReceipt:'原料收货'};
@@ -2060,7 +2073,7 @@ function reportSummaryHTML(fields,r,title='报告概要',visibleCount=4){
 function kitchenWarehouseSource(materialIndex){
  const kitchen=REPORT_DETAIL_MODEL.links.find(link=>link.name==='央厨加工');
  const order=reportRecords(kitchen.tables.find(t=>t.id==='tb_kitchenProduction'),materialIndex)[0];
- const intake=reportRecords(kitchen.tables.find(t=>t.id==='stb_materialInput'),materialIndex,[0]);
+ const intake=reportRecords(kitchen.tables.find(t=>t.id==='stb_materialInputSummary'),materialIndex,[0]);
  const batches=[...new Map(intake.map(({values})=>[[values.itemCode,values.rawMaterialBatchCode].join('|'),values])).values()];
  const inputs=isReverseReport()?representativeWarehouseInputs(batches):batches;
  const start=temperatureTimestamp(order?.values.productionStartTime);
@@ -2089,31 +2102,83 @@ function applyKitchenWarehouseSource(values,t,source,index){
   warehouseCode:'YC-WH'+String((source.reportIndex%3)+1).padStart(3,'0'),receiptCode:'YC-RK-'+suffix,receiptId:'YC-RID-'+suffix,
   receiptDetailId:'YC-RLINE-'+suffix,shipmentCode:'YC-CK-'+suffix,shipmentId:'YC-SID-'+suffix,shipmentDetailId:'YC-SLINE-'+suffix,
   inventoryId:'YC-INV-'+suffix,agingDate:receiptTime.slice(0,10),checkInAt:receiptTime,created:actionTime,lastUpdated:actionTime,collectTime:actionTime,
-  manufactureDate:productionTime.slice(0,10),expirationDate:expirationTime.slice(0,10),quantity:input.reportedQuantity||input.plannedQuantity
+  manufactureDate:productionTime.slice(0,10),expirationDate:expirationTime.slice(0,10),quantity:input.totalInputQuantity
  };
  if(id==='tb_whAcceptRecord')fields.code='YC-PO-'+suffix;
  if(id==='tb_whAcceptRecord'||id==='tb_whOutboundRecord')fields.id='YC-WMS-'+id+'-'+suffix;
  if(id==='tb_whOutboundRecord')values.outboundDate=actionTime.slice(0,10);
  for(const [key,value] of Object.entries(fields))if(key in values&&value!=null)values[key]=value;
 }
-const kitchenInputTables=new Set(['stb_materialReceipt','stb_materialReceipt_detail','stb_materialInput']);
+const kitchenInputTables=new Set(['stb_materialReceipt','stb_materialReceipt_detail']);
 function applyForwardReportBranch(values,id,product,materialIndex,parentPath,index){
  const branch=String(materialIndex*3+(parentPath[0]??index)+1).padStart(3,'0');
  if(id==='tb_kitchenProduction')Object.assign(values,{productionOrderNo:product.orderNo,productCode:product.code,productName:product.name,productBatchCode:product.batch});
  if(id==='tb_whAcceptRecord')Object.assign(values,{receiptId:'RID'+branch,receiptDetailId:'RLINE'+branch,receiptCode:'RK20260928-'+branch,inventoryId:'INV'+branch});
  if(id==='tb_whOutboundRecord')Object.assign(values,{shipmentId:'SID'+branch,shipmentDetailId:'SLINE'+branch,shipmentCode:'CK20260928-'+branch});
  if(id==='tb_distRecord')Object.assign(values,{departCode:'FC20260928-'+branch,taskId:'TMS'+branch,orderId:'SID'+branch,orderDetailId:'SLINE'+branch});
- if(id==='tb_storeRecvRecord')values.purchaseCode='SH20260928-'+branch;
+ if(id==='tb_storeRecvRecord')Object.assign(values,{purchaseCode:'SH20260928-'+branch,purchaseOrderNo:'PO-'+product.batch,deleteFlag:'N'});
+ if(id==='stb_storeRsecvRecord')Object.assign(values,{deleteFlag:'N',unitName:'kg',purchaseUnitCode:'KG'});
  if(id==='stb_materialReceipt')values.billNumber='YC-RK001-'+(index+1);
- if(id==='stb_materialInput')values.workOrderNo=product.orderNo+'-'+(index+1);
 }
-function applyReverseDemoInput(values){
- const alternate=((Number(String(values.itemCode).slice(-1))||0)+2)%materialNames.length;
- values.itemCode='10000'+alternate;
- values.itemName=materialNames[alternate];
- values.rawMaterialBatchCode+='-YL2';
+
+const kitchenProcessTableIds=new Set(['stb_productionProcess','stb_materialInput','stb_materialInputSummary']);
+function kitchenDemoProcesses(materialIndex,order){
+ const report=page().id==='reverse'?reportMaterials(page(),row())[materialIndex]?.sourceReport:row();
+ const raw=rawReportMaterial(report||row());
+ const alternate=((Number(String(raw.code).slice(-1))||0)+2)%materialNames.length;
+ const ingredients=isReverseReport()
+  ?[raw,{code:'10000'+alternate,name:materialNames[alternate],batch:raw.batch+'-YL2'}]:[raw];
+ const start=temperatureTimestamp(order.productionStartTime);
+ const end=temperatureTimestamp(order.productionEndTime);
+ const finish=Number.isFinite(end)&&end>start?end:start+2*hourInMs;
+ const middle=(start+finish)/2;
+ const productionOrderNo=order.productionOrderNo;
+ const processes=['原料预处理（演示）','调理（演示）'].map((processName,index)=>{
+  const processCode='OP-'+String(index+1).padStart(2,'0');
+  const processTime=index?middle:start;
+  const inputs=ingredients.map((ingredient,ingredientIndex)=>{
+   const quantity=((index+1)*(ingredientIndex+1)*8).toFixed(4);
+   return {
+    productionOrderNo,processCode,processNo:String(index+1),factoryCode:order.factoryCode,
+    itemCode:ingredient.code,itemName:ingredient.name,rawMaterialBatchCode:ingredient.batch,
+    actualQuantity:quantity,reportedQuantity:quantity,reportDetails:'演示报工 '+processCode+'-'+(ingredientIndex+1),
+    unitName:'kg',unitCode:'KG',supplierName:sample('供应商名称',ingredientIndex,page()),producerName:'演示生产商'
+   };
+  });
+  return {
+   productionOrderNo,processName,processCode,processId:productionOrderNo+'-'+processCode,
+   processStartTime:Number.isFinite(processTime)?localTemperatureTime(processTime):'—',
+   processEndTime:Number.isFinite(start)?localTemperatureTime(index?finish:middle):'—',
+   productCode:index?order.productCode:order.productCode+'-PRE',productName:index?order.productName:'预处理原料（演示）',
+   outputQuantity:order.quantity,unitName:order.unitName,unitCode:'KG',
+   created:order.productionStartDate,team:order.team,workShopName:order.workShopName,
+   processReport:'未接入',attachmentUrl:'—',inputs
+  };
+ });
+ return {processes,inputs:processes.flatMap(process=>process.inputs)};
+}
+function kitchenProcessRecords(table,materialIndex,path){
+ const orderTable=REPORT_DETAIL_MODEL.links.find(link=>link.name==='央厨加工').tables[0];
+ const order=reportRecords(orderTable,materialIndex)[path[0]??0];
+ if(!order)return [];
+ const source=reportSourceTrace(materialIndex);
+ const data=source?kitchenSourceProcesses(source.chain,order.values):kitchenDemoProcesses(materialIndex,order.values);
+ const currentProcess=data.processes[path[1]];
+ const values=table.id==='stb_productionProcess'
+  ?data.processes.map(({inputs,...process})=>({...process,materialInputs:inputs.length+' 条'}))
+  :table.id==='stb_materialInput'?currentProcess?.inputs||[]:kitchenInputTotals(data.inputs);
+ return values.map((record,index)=>{
+  const recordPath=[...path,index];
+  return {
+   values:record,_index:index,_path:recordPath,
+   _recordKey:order._recordKey+'-'+table.id+'-'+recordPath.join('-'),
+   _parentKey:table.id==='stb_materialInput'
+    ?order._recordKey+'-stb_productionProcess-'+path.join('-'):order._recordKey
+  };
+ });
 }
 function reportRecords(t,materialIndex=0,parentPath=[],inputIndex){
+ if(kitchenProcessTableIds.has(t.id))return kitchenProcessRecords(t,materialIndex,parentPath);
  const sourceRecords=sourceTraceRecords(t,materialIndex,parentPath);
  if(sourceRecords!==null)return sourceRecords;
  const forward=page().id==='forward';
@@ -2129,7 +2194,7 @@ function reportRecords(t,materialIndex=0,parentPath=[],inputIndex){
  const pathCode=parentPath.map(i=>i+1).join('-')||'root';
  return Array.from({length:count},(_,i)=>{
   const original=base[i%base.length],values={...original.values},suffix=pathCode+'-'+(i+1);let parentRecordKey=null;
-  for(const f of reportVisibleFields(t)){
+  for(const f of reportRecordFields(t)){
    if(!isReverseReport()&&(/^(id|guid)$/.test(f.key)||f.isPrimary))values[f.key]=sourceId+'-'+materialIndex+'-'+suffix;
    if(forward&&/单号|单据编号/.test(f.name)&&!/采购订单/.test(f.name))values[f.key]=String(values[f.key]).replace(/-R\d+.*$/,'')+'-R'+suffix;
    if(forward&&/^(warehouseCode|dcCode)$/.test(f.key))values[f.key]='WH'+String((parentPath[0]??i)+1).padStart(3,'0');
@@ -2137,7 +2202,6 @@ function reportRecords(t,materialIndex=0,parentPath=[],inputIndex){
    if(forward&&f.key==='consigneeUnitName')values[f.key]=storeNames[(parentPath[0]??i)%3];
   }
   if(product)applyForwardReportBranch(values,sourceId,product,materialIndex,parentPath,i);
-  if(isReverseReport()&&sourceId==='stb_materialInput'&&i%2===1)applyReverseDemoInput(values);
   if(upstream)applyKitchenWarehouseSource(values,t,upstream,warehouseInput??parentPath[0]??i);
   // Resolve child foreign keys from the selected parent record, including nested receipt details.
   if(parentPath.length){
@@ -2153,7 +2217,7 @@ function reportRecords(t,materialIndex=0,parentPath=[],inputIndex){
       const order=link.tables.find(table=>table.id===pt.parent);
       values.productionOrderNo=reportRecords(order,materialIndex)[parentPath[0]]?.values.productionOrderNo??'—';
      }
-     if('purchaseOrderNo' in values&&pv.purchaseOrdeNo)values.purchaseOrderNo=pv.purchaseOrdeNo;
+     if(sourceId==='stb_storeRsecvRecord')values.purchaseOrdeNo=pv.purchaseOrderNo??'—';
      if('supplierNum' in values&&pv.shipFromCode)values.supplierNum=pv.shipFromCode;
      if('supplierName' in values&&pv.shipFromName)values.supplierName=pv.shipFromName;
      if(sourceId==='stb_supplyCapabilityList')Object.assign(values,{supplierNum:pv.supplierNum,supplierName:pv.supplierName});
@@ -2335,15 +2399,23 @@ function detailDemoValues(i=0){return {
  '验收温度要求':'按物料温层及采购验收标准核对',
  '随货资料要求':'随货单、批次信息及对应检验凭证齐全',
  '标准说明':'原型示例字段与内容，非正式验收依据',
- '健康证编号':'JK-DEMO-'+String(i+1).padStart(5,'0'),'健康证持有人':['王敏','李晓','陈宁'][i%3],
- '健康证签发机构':'合肥市示例体检机构（演示）','健康证签发日期':'2026-01-01',
- '健康证有效期至':'2026-12-31','健康证状态':'有效（演示）','健康证图片':'演示凭证'
+ '健康证图片':'演示凭证'
 };}
 function multiValueHTML(values){return `<div class="multi-value">${values.map(v=>`<span class="value-chip">${esc(v)}</span>`).join('')}</div>`;}
-function openDriverHealth(){const r=row();openOverlay('司机健康证信息',`<p class="note">以下为原型演示信息，真实健康证图片尚未接入。</p>${infoHTML(page().healthFields.filter(f=>f.name!=='健康证图片'),r)}<div class="health-document"><strong>健康证附件占位</strong><p>${esc(r['司机姓名'])} · ${esc(r['健康证编号'])}</p><span>示例 · 非真实证件</span></div>`,btn('返回司机详情','driver-health-back','plain'));}
+function openDriverHealth(){
+ const image=String(row()['健康证图片']??'');
+ const body=/^https?:\/\//i.test(image)
+  ?`<div class="health-document"><img src="${esc(image)}" alt="健康证图片" style="max-width:100%"></div>`
+  :'<div class="health-document">暂无健康证图片</div>';
+ openOverlay('健康证图片',body,btn('返回司机详情','driver-health-back','plain'));
+}
 function registerReportExport(key,payload){state.reportExports||=new Map();state.reportExports.set(key,payload);return key;}
-function reportCSVCell(value){let s=displayTerms(Array.isArray(value)?value.join('；'):value).replace(/主表|子表|孙表/g,'').replace(/大仓/g,'仓储');if(/^[\s]*[=+@-]/.test(s)&&!/^[-+]\d+(\.\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
-function reportCSV(payload){return '\uFEFF'+[payload.headers,...payload.rows].map(r=>r.map(reportCSVCell).join(',')).join('\r\n');}
+function reportCSVCell(value,literal=false){const text=Array.isArray(value)?value.join('；'):value;let s=(literal?String(text??''):displayTerms(text)).replace(/主表|子表|孙表/g,'').replace(/大仓/g,'仓储');if(/^[\s]*[=+@-]/.test(s)&&!/^[-+]\d+(\.\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function reportCSV(payload){
+ const header=payload.headers.map(value=>reportCSVCell(value,payload.literalHeaders)).join(',');
+ const body=payload.rows.map(row=>row.map(value=>reportCSVCell(value)).join(','));
+ return '\uFEFF'+[header,...body].join('\r\n');
+}
 function exportReportTable(key){const payload=state.reportExports?.get(key);if(!payload?.rows.length){toast('暂无可导出的数据');return}const name=displayTerms(page().name+'-'+payload.name).replace(/主表|子表|孙表/g,'').replace(/大仓/g,'仓储').replace(/[\\/:*?"<>|]/g,'-');download(reportCSV(payload),name+'.csv');toast('已导出 '+payload.rows.length+' 条记录（含所有匹配分页）');}
 // Resolve material criteria on the same reverse-report branch, never combine unrelated material/batch matches.
 function publicScopeMatches(r){
