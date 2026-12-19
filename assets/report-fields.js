@@ -515,94 +515,124 @@ window.REPORT_DETAIL_MODEL = {
           ]
         },
         {
-          "id": "stb_materialInput",
-          "name": "投料明细",
+          "id": "stb_productionProcess",
+          "name": "生产工序",
           "type": "2-子表",
           "parent": "tb_kitchenProduction",
           "fields": [
             {
-              "key": "itemCode",
-              "name": "物料编码",
+              "key": "productionOrderNo",
+              "name": "生产订单号",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
-              "description": "物料编码",
+              "description": "生产订单号",
               "visible": true,
-              "searchType": "1-精准查询",
-              "masked": false,
-              "sourceRow": 43
+              "searchType": "",
+              "masked": false
             },
             {
-              "key": "factoryCode",
-              "name": "央厨编码",
+              "key": "processName",
+              "name": "工序名称",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
-              "description": "央厨编码",
+              "description": "工序名称",
               "visible": true,
-              "searchType": "2-模糊查询",
-              "masked": false,
-              "sourceRow": 44
+              "searchType": "",
+              "masked": false
             },
             {
-              "key": "itemName",
-              "name": "物料名称",
+              "key": "processCode",
+              "name": "工序编码",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
-              "description": "物料名称",
+              "description": "工序编码",
               "visible": true,
-              "searchType": "2-模糊查询",
-              "masked": false,
-              "sourceRow": 45
+              "searchType": "",
+              "masked": false
             },
             {
-              "key": "plannedQuantity",
-              "name": "计划量",
+              "key": "processId",
+              "name": "工序ID",
               "attribute": "文本",
-              "dataType": "5-高精度",
+              "dataType": "1-字符串",
               "example": "",
-              "description": "计划量",
+              "description": "工序ID",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "processStartTime",
+              "name": "工序开始时间",
+              "attribute": "文本",
+              "dataType": "6-时间",
+              "example": "",
+              "description": "工序开始时间",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "processEndTime",
+              "name": "工序结束时间",
+              "attribute": "文本",
+              "dataType": "6-时间",
+              "example": "",
+              "description": "工序结束时间",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "materialInputs",
+              "name": "投料明细",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "投料明细",
               "visible": true,
               "searchType": "",
               "masked": false,
-              "sourceRow": 46
+              "relatedTable": "stb_materialInput"
             },
             {
-              "key": "reportedQuantity",
-              "name": "报工量汇总",
-              "attribute": "文本",
-              "dataType": "5-高精度",
-              "example": "",
-              "description": "报工量汇总",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 47
-            },
-            {
-              "key": "rawMaterialBatchCode",
-              "name": "原料批次",
+              "key": "productCode",
+              "name": "产出物料编码",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
-              "description": "原料批次",
-              "visible": true,
-              "searchType": "1-精准查询",
-              "masked": false,
-              "sourceRow": 48
-            },
-            {
-              "key": "reportDetails",
-              "name": "报工明细",
-              "attribute": "多行文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "报工明细",
+              "description": "产出物料编码",
               "visible": true,
               "searchType": "",
               "masked": false,
-              "sourceRow": 49
+              "literalLabel": true
+            },
+            {
+              "key": "productName",
+              "name": "产出物料名称",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "产出物料名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "literalLabel": true
+            },
+            {
+              "key": "outputQuantity",
+              "name": "产出物料数量",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "产出物料数量",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "literalLabel": true
             },
             {
               "key": "unitName",
@@ -613,117 +643,62 @@ window.REPORT_DETAIL_MODEL = {
               "description": "单位名称",
               "visible": true,
               "searchType": "",
-              "masked": false,
-              "sourceRow": 50
+              "masked": false
             },
             {
               "key": "unitCode",
               "name": "单位编码",
               "attribute": "文本",
-              "dataType": "2-整型",
+              "dataType": "1-字符串",
               "example": "",
               "description": "单位编码",
               "visible": true,
               "searchType": "",
-              "masked": false,
-              "sourceRow": 51
+              "masked": false
             },
             {
-              "key": "supplierName",
-              "name": "供应商",
+              "key": "created",
+              "name": "创建日期",
+              "attribute": "文本",
+              "dataType": "6-时间",
+              "example": "",
+              "description": "创建日期",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "team",
+              "name": "班组",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
-              "description": "供应商",
+              "description": "班组",
               "visible": true,
               "searchType": "",
-              "masked": false,
-              "sourceRow": 52
+              "masked": false
             },
             {
-              "key": "producerName",
-              "name": "生产商",
+              "key": "workShopName",
+              "name": "车间",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
-              "description": "生产商",
+              "description": "车间",
               "visible": true,
               "searchType": "",
-              "masked": false,
-              "sourceRow": 53
-            },
-            {
-              "key": "workOrderNo",
-              "name": "工单流水号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "工单流水号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 54
-            },
-            {
-              "key": "processNo",
-              "name": "工序号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "工序号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 55,
-              "sourceKey": ""
-            },
-            {
-              "key": "productionOrderNo",
-              "name": "生产订单号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "生产订单号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 56
-            },
-            {
-              "key": "processName",
-              "name": "工序",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "工序",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 57
+              "masked": false
             },
             {
               "key": "processReport",
               "name": "工序报告",
-              "attribute": "多行文本",
+              "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
               "description": "工序报告",
               "visible": true,
               "searchType": "",
-              "masked": false,
-              "sourceRow": 58
-            },
-            {
-              "key": "lastUpdated",
-              "name": "更新时间",
-              "attribute": "日期",
-              "dataType": "6-日期",
-              "example": "",
-              "description": "更新时间",
-              "visible": true,
-              "searchType": "3-区间查询",
-              "masked": false,
-              "sourceRow": 59
+              "masked": false
             },
             {
               "key": "attachmentUrl",
@@ -734,8 +709,280 @@ window.REPORT_DETAIL_MODEL = {
               "description": "附件地址",
               "visible": true,
               "searchType": "",
+              "masked": false
+            }
+          ]
+        },
+        {
+          "id": "stb_materialInput",
+          "name": "投料明细",
+          "type": "3-孙表",
+          "parent": "stb_productionProcess",
+          "fields": [
+            {
+              "key": "productionOrderNo",
+              "name": "生产订单号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "生产订单号",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "processCode",
+              "name": "工序编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "工序编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "processNo",
+              "name": "工序号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "工序号",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "itemCode",
+              "name": "物料编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "物料编码",
+              "visible": true,
+              "searchType": "",
               "masked": false,
-              "sourceRow": 60
+              "literalLabel": true
+            },
+            {
+              "key": "factoryCode",
+              "name": "央厨编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "央厨编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "itemName",
+              "name": "物料名称",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "物料名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "literalLabel": true
+            },
+            {
+              "key": "actualQuantity",
+              "name": "实际投料数量",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "实际投料数量",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "reportedQuantity",
+              "name": "报工量汇总",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "报工量汇总",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "rawMaterialBatchCode",
+              "name": "原料批次",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "原料批次",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "reportDetails",
+              "name": "报工明细",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "报工明细",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "unitName",
+              "name": "单位名称",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "单位名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "unitCode",
+              "name": "单位编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "单位编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "supplierName",
+              "name": "供应商",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "供应商",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "producerName",
+              "name": "生产商",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "生产商",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            }
+          ]
+        },
+        {
+          "id": "stb_materialInputSummary",
+          "name": "投料汇总",
+          "type": "2-子表",
+          "parent": "tb_kitchenProduction",
+          "fields": [
+            {
+              "key": "productionOrderNo",
+              "name": "生产订单号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "生产订单号",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "itemCode",
+              "name": "物料编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "物料编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "literalLabel": true
+            },
+            {
+              "key": "itemName",
+              "name": "物料名称",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "物料名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "literalLabel": true
+            },
+            {
+              "key": "rawMaterialBatchCode",
+              "name": "原料批次",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "原料批次",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "totalInputQuantity",
+              "name": "总计投料数量",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "总计投料数量",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "unitName",
+              "name": "单位名称",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "单位名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "unitCode",
+              "name": "单位编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "单位编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "supplierName",
+              "name": "供应商",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "供应商",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "producerName",
+              "name": "生产商",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "生产商",
+              "visible": true,
+              "searchType": "",
+              "masked": false
             }
           ]
         },
@@ -2837,6 +3084,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "司机健康证",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 6
@@ -2849,6 +3097,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "实际数量",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 7
@@ -2861,6 +3110,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "批次号",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 8
@@ -2873,6 +3123,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "揽收数量",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 9
@@ -2921,6 +3172,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "过期日期",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 13
@@ -2933,6 +3185,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "商品类别",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 14
@@ -2945,6 +3198,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "商品编码",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 15
@@ -2957,6 +3211,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "商品名称",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 16
@@ -2993,6 +3248,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "商品行号",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 19
@@ -3005,6 +3261,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "订单明细Id",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 20
@@ -3029,6 +3286,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "计划数量",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 22
@@ -3041,6 +3299,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "生产批号",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 23
@@ -3053,6 +3312,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "生产日期",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 24
@@ -3065,6 +3325,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "拒收数量",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 25
@@ -3077,6 +3338,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "签收数量",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 26
@@ -3113,6 +3375,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "是否温控",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 29
@@ -3125,6 +3388,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "总毛重(kg)",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 30
@@ -3137,6 +3401,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "总体积(m³)",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 31
@@ -3185,6 +3450,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "到店时间",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 35
@@ -3197,6 +3463,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "收货人单位编码",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 36
@@ -3209,6 +3476,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "收货人单位名称",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 37
@@ -3233,6 +3501,7 @@ window.REPORT_DETAIL_MODEL = {
               "example": "",
               "description": "满载率",
               "visible": true,
+              "hiddenInReport": true,
               "searchType": "",
               "masked": false,
               "sourceRow": 39
@@ -4160,291 +4429,6 @@ window.REPORT_DETAIL_MODEL = {
           "parent": null,
           "fields": [
             {
-              "key": "batchCode",
-              "name": "批次号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "批次号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 3
-            },
-            {
-              "key": "createId",
-              "name": "创建人id",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "创建人id",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 4
-            },
-            {
-              "key": "createTime",
-              "name": "创建时间",
-              "attribute": "日期",
-              "dataType": "6-日期",
-              "example": "",
-              "description": "创建时间",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 5
-            },
-            {
-              "key": "differenceQuantity",
-              "name": "差异量",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "差异量",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 7
-            },
-            {
-              "key": "guid",
-              "name": "guid",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "guid",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 8
-            },
-            {
-              "key": "lifeDays",
-              "name": "保质期天数",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "保质期天数",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 9
-            },
-            {
-              "key": "makeDate",
-              "name": "生产日期",
-              "attribute": "日期",
-              "dataType": "6-日期",
-              "example": "",
-              "description": "生产日期",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 10
-            },
-            {
-              "key": "merchandiseCode",
-              "name": "物料编码",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "物料编码",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 11
-            },
-            {
-              "key": "purchaseCode",
-              "name": "收货单号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "收货单号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 12
-            },
-            {
-              "key": "purchaseOrdeNo",
-              "name": "物料采购订单号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "物料采购订单号(一个采购订单号可以对应多个收货单号)",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 13
-            },
-            {
-              "key": "purchaseOrderSeqId",
-              "name": "采购订单行号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "采购订单行号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 14
-            },
-            {
-              "key": "purchaseUnitCode",
-              "name": "收货单位编码",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "收货单位编码",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 15
-            },
-            {
-              "key": "sapStoreCode",
-              "name": "SAP门店编码",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "SAP门店编码",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 16,
-              "sourceKey": "storeCode"
-            },
-            {
-              "key": "receivableQuantity",
-              "name": "应收量",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "应收量",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 17
-            },
-            {
-              "key": "receivedQuantity",
-              "name": "实收量",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "实收量",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 18
-            },
-            {
-              "key": "seqId",
-              "name": "排序号",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "排序号",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 19
-            },
-            {
-              "key": "storeCode",
-              "name": "门店编码",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "门店编码",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 20
-            },
-            {
-              "key": "supplier",
-              "name": "供应商编码",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "供应商编码",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 21
-            },
-            {
-              "key": "supplierName",
-              "name": "供应商名称",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "供应商名称",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 22
-            },
-            {
-              "key": "updateId",
-              "name": "更新人id",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "更新人id",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 23
-            },
-            {
-              "key": "updateTime",
-              "name": "更新时间",
-              "attribute": "日期",
-              "dataType": "6-日期",
-              "example": "",
-              "description": "更新时间",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 24
-            },
-            {
-              "key": "manufName",
-              "name": "生产商名称",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "生产商名称",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 25
-            },
-            {
-              "key": "manufCode",
-              "name": "生产商编码",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "生产商编码",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 26
-            }
-          ]
-        },
-        {
-          "id": "stb_storeRsecvRecord",
-          "name": "门店收货明细",
-          "type": "2-子表",
-          "parent": "tb_storeRecvRecord",
-          "fields": [
-            {
               "key": "channel",
               "name": "订单下发渠道",
               "attribute": "文本",
@@ -4457,20 +4441,8 @@ window.REPORT_DETAIL_MODEL = {
               "sourceRow": 27
             },
             {
-              "key": "confirmChannel",
-              "name": "收货确认渠道",
-              "attribute": "文本",
-              "dataType": "1-字符串",
-              "example": "",
-              "description": "0:PC端，1:钉钉端，2:定时任务系统自动 3:APP手动收货 4:APP-RFID扫描自动收货，5:加盟确认",
-              "visible": true,
-              "searchType": "",
-              "masked": false,
-              "sourceRow": 28
-            },
-            {
               "key": "confirmFlag",
-              "name": "收货单确认状态",
+              "name": "确认标示",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
@@ -4541,8 +4513,19 @@ window.REPORT_DETAIL_MODEL = {
               "sourceRow": 34
             },
             {
+              "key": "deleteFlag",
+              "name": "删除标识",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "删除标识",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
               "key": "deliveryType",
-              "name": "WMS配送方式",
+              "name": "WMS同步的订单配送方式",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
@@ -4687,7 +4670,7 @@ window.REPORT_DETAIL_MODEL = {
             },
             {
               "key": "tmsEvalutionStatus",
-              "name": "TMS单据评价状态",
+              "name": "TMS单据的评价状态",
               "attribute": "文本",
               "dataType": "1-字符串",
               "example": "",
@@ -4720,6 +4703,291 @@ window.REPORT_DETAIL_MODEL = {
               "searchType": "",
               "masked": false,
               "sourceRow": 50
+            }
+          ]
+        },
+        {
+          "id": "stb_storeRsecvRecord",
+          "name": "门店收货明细",
+          "type": "2-子表",
+          "parent": "tb_storeRecvRecord",
+          "fields": [
+            {
+              "key": "batchCode",
+              "name": "批次号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "批次号",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 3
+            },
+            {
+              "key": "createId",
+              "name": "创建人id",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "创建人id",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 4
+            },
+            {
+              "key": "createTime",
+              "name": "创建时间",
+              "attribute": "日期",
+              "dataType": "6-日期",
+              "example": "",
+              "description": "创建时间",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 5
+            },
+            {
+              "key": "deleteFlag",
+              "name": "删除标识",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "删除标识",
+              "visible": true,
+              "searchType": "",
+              "masked": false
+            },
+            {
+              "key": "differenceQuantity",
+              "name": "差异量",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "差异量",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 7
+            },
+            {
+              "key": "guid",
+              "name": "guid",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "guid",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 8
+            },
+            {
+              "key": "lifeDays",
+              "name": "保质期天数",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "保质期天数",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 9
+            },
+            {
+              "key": "makeDate",
+              "name": "生产日期",
+              "attribute": "日期",
+              "dataType": "6-日期",
+              "example": "",
+              "description": "生产日期",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 10
+            },
+            {
+              "key": "merchandiseCode",
+              "name": "物料编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "物料编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 11,
+              "literalLabel": true
+            },
+            {
+              "key": "purchaseCode",
+              "name": "收货单号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "收货单号",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 12
+            },
+            {
+              "key": "purchaseOrdeNo",
+              "name": "物料采购订单号(一个采购订单号可以对应多个收货单号)",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "物料采购订单号(一个采购订单号可以对应多个收货单号)",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 13,
+              "literalLabel": true
+            },
+            {
+              "key": "purchaseOrderSeqId",
+              "name": "采购订单行号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "采购订单行号",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 14
+            },
+            {
+              "key": "purchaseUnitCode",
+              "name": "收货单位编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "收货单位编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 15
+            },
+            {
+              "key": "sapStoreCode",
+              "name": "SAP门店编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "SAP门店编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 16,
+              "sourceKey": "storeCode"
+            },
+            {
+              "key": "receivableQuantity",
+              "name": "应收量",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "应收量",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 17
+            },
+            {
+              "key": "receivedQuantity",
+              "name": "实收量",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "实收量",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 18
+            },
+            {
+              "key": "seqId",
+              "name": "排序号",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "排序号",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 19
+            },
+            {
+              "key": "storeCode",
+              "name": "门店编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "门店编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 20
+            },
+            {
+              "key": "supplier",
+              "name": "供应商编码",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "供应商编码",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 21
+            },
+            {
+              "key": "supplierName",
+              "name": "供应商名称",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "供应商名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 22
+            },
+            {
+              "key": "updateId",
+              "name": "更新人id",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "更新人id",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 23
+            },
+            {
+              "key": "updateTime",
+              "name": "更新时间",
+              "attribute": "日期",
+              "dataType": "6-日期",
+              "example": "",
+              "description": "更新时间",
+              "visible": true,
+              "searchType": "",
+              "masked": false,
+              "sourceRow": 24
+            },
+            {
+              "key": "unitName",
+              "name": "单位",
+              "attribute": "文本",
+              "dataType": "1-字符串",
+              "example": "",
+              "description": "收货单位名称",
+              "visible": true,
+              "searchType": "",
+              "masked": false
             }
           ]
         }

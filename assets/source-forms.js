@@ -194,37 +194,99 @@ function appendSourceTraceReports(reports) {
 
 const traceSampleFields={
  tb_storeRecvRecord:{
-  createId:'创建人ID',guid:'记录标识',purchaseOrdeNo:'物料采购订单号',merchandiseCode:'物料编码',
-  sapStoreCode:'SAP门店编码',updateId:'更新人ID'
+  confirmFlag:'收货单确认状态',confirmUser:'确认人工号',createId:'创建人ID',guid:'记录标识',
+  deliveryType:'WMS配送方式',tmsEvalutionStatus:'TMS单据评价状态',updateId:'更新人ID'
  },
  stb_storeRsecvRecord:{
-  confirmUser:'确认人工号',createId:'创建人ID',guid:'记录标识',sapStoreCode:'SAP门店编码',updateId:'更新人ID'
+  createId:'创建人ID',guid:'记录标识',purchaseOrdeNo:'物料采购订单号',unitName:'收货单位名称',updateId:'更新人ID'
  },
  tb_kitchenProduction:{
   team:'班组名称',productCode:'成品编码',productName:'成品名称',productBatchCode:'批号',unitName:'单位'
- },
- stb_materialInput:{
-  unitName:'单位',rawMaterialBatchCode:'批号',supplierName:'供应商名称',workOrderNo:'工单号'
  }
 };
-function sourceTraceRecords(table, materialIndex, parentPath) {
+function reportSourceTrace(materialIndex){
  const p=page();
  if(!['material-reverse','reverse'].includes(p.id))return null;
  const r=p.id==='reverse'?reportMaterials(p,row())[materialIndex]?.sourceReport:row();
  if(!r?._sourceTrace)return null;
- const chain=window.LXJ_SOURCE.chains[r._sourceTrace-1];
+ return {r,chain:window.LXJ_SOURCE.chains[r._sourceTrace-1]};
+}
+function sourceTraceRecords(table, materialIndex, parentPath) {
+ const trace=reportSourceTrace(materialIndex);
+ if(!trace)return null;
+ const {r,chain}=trace;
  let matches=[];
- if(table.id==='tb_storeRecvRecord')matches=[chain.line];
- if(table.id==='stb_storeRsecvRecord')matches=[chain.receipt];
+ if(table.id==='tb_storeRecvRecord')matches=[chain.receipt];
+ if(table.id==='stb_storeRsecvRecord'&&chain.receipt['收货单号']===chain.line['收货单号'])matches=[chain.line];
  if(table.id==='tb_kitchenProduction')matches=[chain.production];
- if(table.id==='stb_materialInput')matches=chain.inputs;
  return matches.map((match,i)=>{
   const values={};
   for(const field of reportVisibleFields(table)){
-   const name=traceSampleFields[table.id]?.[field.key]||field.name;
-   values[field.key]=sourceValue(match[name]);
+   const alias=traceSampleFields[table.id]?.[field.key];
+   const value=sourceValue(match[field.name]);
+   values[field.key]=value==='—'&&alias?sourceValue(match[alias]):value;
   }
   if(table.id==='tb_kitchenProduction')values.productionStartDate=sourceValue(match['生产开始时间']?.slice(0,10));
-  return {values,_index:i,_path:[...parentPath,i],_recordKey:r._key+'-'+table.id+'-'+i};
+  return {
+   values,_index:i,_path:[...parentPath,i],_recordKey:r._key+'-'+table.id+'-'+i,
+   ...(table.id==='stb_storeRsecvRecord'?{_parentKey:r._key+'-tb_storeRecvRecord-0'}:{})
+  };
  });
+}
+
+function kitchenSourceInput(line,order){
+ return {
+  productionOrderNo:order.productionOrderNo,
+  processCode:sourceValue(line['工序编码']),processNo:sourceValue(line['工序号']),
+  itemCode:sourceValue(line['物料编码']),itemName:sourceValue(line['物料名称']),
+  factoryCode:sourceValue(line['央厨编码']??order.factoryCode),
+  actualQuantity:sourceValue(line['实际投料数量']??line['实际投料量']??line['投料量']),
+  reportedQuantity:sourceValue(line['报工量汇总']),rawMaterialBatchCode:sourceValue(line['原料批次']??line['批号']),
+  reportDetails:sourceValue(line['报工明细']),unitName:sourceValue(line['单位名称']??line['单位']),
+  unitCode:sourceValue(line['单位编码']),supplierName:sourceValue(line['供应商']??line['供应商名称']),
+  producerName:sourceValue(line['生产商']??line['生产商名称'])
+ };
+}
+
+function kitchenSourceProcesses(chain,order){
+ const processes=new Map();
+ const inputs=chain.inputs.map(line=>{
+  const input=kitchenSourceInput(line,order);
+  const key=[line['工序ID']??'',input.processCode,input.processNo].join('|');
+  if(line['工序ID']||input.processCode!=='—'||input.processNo!=='—'){
+   if(!processes.has(key))processes.set(key,{
+    productionOrderNo:order.productionOrderNo,processName:sourceValue(line['工序名称']),
+    processCode:input.processCode,processId:sourceValue(line['工序ID']),
+    processStartTime:sourceValue(line['工序开始时间']),processEndTime:sourceValue(line['工序结束时间']),
+    productCode:sourceValue(line['产出物料编码']),productName:sourceValue(line['产出物料名称']),
+    outputQuantity:sourceValue(line['产出物料数量']),unitName:sourceValue(line['产出单位名称']),
+    unitCode:sourceValue(line['产出单位编码']),created:sourceValue(line['创建日期']??line['创建时间']),
+    team:sourceValue(line['班组']??chain.production['班组名称']),
+    workShopName:sourceValue(line['车间']??chain.production['车间名称']),
+    processReport:sourceValue(line['工序报告']),attachmentUrl:sourceValue(line['附件地址']),inputs:[]
+   });
+   processes.get(key).inputs.push(input);
+  }
+  return input;
+ });
+ return {processes:[...processes.values()],inputs};
+}
+
+function kitchenInputTotals(inputs){
+ const groups=new Map();
+ for(const line of inputs){
+  const {productionOrderNo,itemCode,itemName,rawMaterialBatchCode,unitName,unitCode,supplierName,producerName}=line;
+  const key=JSON.stringify([productionOrderNo,itemCode,rawMaterialBatchCode,unitCode,unitName,supplierName,producerName]);
+  if(!groups.has(key))groups.set(key,{
+   values:{productionOrderNo,itemCode,itemName,rawMaterialBatchCode,unitName,unitCode,supplierName,producerName},
+   quantity:0,complete:true
+  });
+  const group=groups.get(key),actual=line.actualQuantity;
+  const numeric=actual==null||String(actual).trim()===''?NaN:Number(actual);
+  if(Number.isFinite(numeric))group.quantity+=numeric;
+  else group.complete=false;
+ }
+ return [...groups.values()].map(({values,quantity,complete})=>({
+  ...values,totalInputQuantity:complete?quantity.toFixed(4):'—'
+ }));
 }
