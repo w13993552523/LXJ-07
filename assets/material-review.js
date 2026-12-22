@@ -177,7 +177,7 @@ function dishTraceCardHTML(r){
   ['营养成分',card.nutrition.map(({item,value,unit})=>[item,value,unit]),['项目','数值','单位']],
   ['原料来源',card.origins.map(({material,suppliers})=>[material,suppliers]),['原料','供应商']],
   ['原料加工',card.processing.map(({material,procedures})=>[material,procedures]),['原料','加工工序']],
-  ['维护信息',[['来源系统','PLM'],['溯源卡ID',card.id],['表单编码',card.formCode],['创建时间',card.createdAt],['更新时间',card.updatedAt]]]
+  ['维护信息',[['溯源卡ID',card.id],['表单编码',card.formCode],['创建时间',card.createdAt],['更新时间',card.updatedAt]]]
  ]);
 }
 

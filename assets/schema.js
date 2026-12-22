@@ -121,11 +121,6 @@ window.PAGES = [
         "name": "供应商名称"
       }
     ],
-    "detailFields": [
-      {
-        "name": "生产日期"
-      }
-    ],
     "tabs": [],
     "actions": [
       {
@@ -5148,9 +5143,6 @@ window.PAGES = [
           },
           {
             "name": "自主加减分权重"
-          },
-          {
-            "name": "状态"
           }
         ],
         "note": "绩效指标、分值和权重为演示数据。"
@@ -5432,6 +5424,39 @@ window.PAGES = [
       "查看"
     ],
     "detailMode": "drawer"
+  },
+  {
+    "id": "warehouse-area-mapping",
+    "group": "仓储管理",
+    "name": "仓库库区映射",
+    "kind": "editable",
+    "description": "按节点名称和节点编号维护 WMS 区域及 SAP 仓库的对应关系。",
+    "listOnly": true,
+    "linkFirstColumn": false,
+    "filters": [
+      {"name": "节点名称", "type": "input", "match": "模糊查询"},
+      {"name": "节点编号", "label": "节点编码", "type": "input", "match": "精准查询"},
+      {"name": "关联WMS区域", "label": "WMS区域", "type": "input", "match": "精准查询"},
+      {"name": "关联WMS区域名称", "label": "WMS区域名称", "type": "input", "match": "模糊查询"},
+      {"name": "SAP仓库编码", "type": "input", "match": "精准查询"},
+      {"name": "SAP仓库名称", "type": "input", "match": "模糊查询"}
+    ],
+    "columns": [
+      {"name": "节点名称"},
+      {"name": "节点编号"},
+      {"name": "关联WMS区域"},
+      {"name": "关联WMS区域名称"},
+      {"name": "SAP仓库编码"},
+      {"name": "SAP仓库名称"},
+      {"name": "创建时间"},
+      {"name": "更新时间"},
+      {"name": "操作"}
+    ],
+    "tabs": [],
+    "actions": [],
+    "form": [],
+    "rules": [],
+    "uiActions": ["修改", "删除"]
   },
   {
     "id": "warehouse-in",
@@ -6341,9 +6366,6 @@ window.PAGES = [
         "name": "生产开始日期"
       },
       {
-        "name": "移动类型"
-      },
-      {
         "name": "创建时间"
       }
     ]
@@ -6389,11 +6411,6 @@ window.PAGES = [
         "note": ""
       },
       {
-        "name": "司机性质",
-        "description": "",
-        "note": ""
-      },
-      {
         "name": "创建日期",
         "description": "",
         "note": ""
@@ -6402,6 +6419,10 @@ window.PAGES = [
         "name": "最后更新时间",
         "description": "",
         "note": ""
+      },
+      {
+        "name": "状态",
+        "description": "启用、禁用"
       },
       {
         "name": "操作",
@@ -6413,7 +6434,7 @@ window.PAGES = [
     "actions": [
       {
         "name": "详情",
-        "description": "展示司机基本信息及健康证图片，支持查看图片。",
+        "description": "展示司机基本信息、健康证有效日期及图片，支持查看图片。",
         "note": ""
       }
     ],
@@ -6431,6 +6452,12 @@ window.PAGES = [
     "healthFields": [
       {
         "name": "健康证图片"
+      },
+      {
+        "name": "有效日期起"
+      },
+      {
+        "name": "有效日期止"
       }
     ]
   },
@@ -6564,10 +6591,10 @@ window.PAGES = [
         "match": "精准查询"
       },
       {
-        "name": "发车时间区间",
+        "name": "创建时间区间",
         "type": "时间段",
         "match": "精准查询",
-        "field": "发车时间"
+        "field": "创建时间"
       }
     ],
     "columns": [
@@ -6588,6 +6615,10 @@ window.PAGES = [
       },
       {
         "name": "发车时间"
+      },
+      {
+        "name": "创建时间",
+        "listOnly": true
       },
       {
         "name": "更新时间"
@@ -6835,13 +6866,13 @@ window.PAGES = [
         "search": false,
         "fields": [
           {
-            "name": "采集时间"
-          },
-          {
             "name": "线路"
           },
           {
             "name": "温度"
+          },
+          {
+            "name": "采集时间"
           }
         ],
         "emptyNote": "样例未提供可关联的记录。",
@@ -6884,12 +6915,6 @@ window.PAGES = [
       },
       {
         "name": "任务ID"
-      },
-      {
-        "name": "供应商编码"
-      },
-      {
-        "name": "供应商名称"
       },
       {
         "name": "生产商名称"
@@ -7505,9 +7530,6 @@ window.PAGES = [
         "name": "订单下发渠道"
       },
       {
-        "name": "收货确认渠道"
-      },
-      {
         "name": "确认人工号"
       },
       {
@@ -7515,9 +7537,6 @@ window.PAGES = [
       },
       {
         "name": "创建时间"
-      },
-      {
-        "name": "WMS配送方式"
       },
       {
         "name": "记录标识"
@@ -7890,9 +7909,6 @@ window.PAGES = [
       },
       {
         "name": "损耗类型"
-      },
-      {
-        "name": "营业时段"
       },
       {
         "name": "损耗原因编码"
