@@ -160,14 +160,22 @@ button.plain:disabled{background:var(--light);color:rgba(0,128,66,.4);border-col
 .report-material-tabs [role=tab]{flex:none;font-size:12px;padding:6px 12px;text-align:left}
 .report-info-grid [data-related-table] a{font-weight:600}
 .complaint-category-picker{position:relative}
-.complaint-category-trigger{
+.warehouse-area-picker>summary,.complaint-category-trigger{
  display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;
  padding:7px 10px;border:1px solid rgba(144,147,153,.35);border-radius:4px;cursor:pointer;list-style:none
 }
-.complaint-category-trigger::-webkit-details-marker{display:none}
-.complaint-category-trigger::after{content:'⌄';color:var(--muted)}
-.complaint-category-picker[open]>.complaint-category-trigger{border-color:var(--primary)}
-.complaint-category-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warehouse-area-picker>summary::-webkit-details-marker,.complaint-category-trigger::-webkit-details-marker{display:none}
+.warehouse-area-picker>summary::after,.complaint-category-trigger::after{content:'⌄';color:var(--muted)}
+.warehouse-area-picker[open]>summary,.complaint-category-picker[open]>.complaint-category-trigger{border-color:var(--primary)}
+.warehouse-area-picker>summary span,.complaint-category-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warehouse-area-label{display:block;margin-bottom:6px;color:var(--text)}
+.warehouse-area-options{
+ max-height:180px;overflow-y:auto;margin-top:5px;padding:4px;
+ border:1px solid var(--line);border-radius:4px;background:white
+}
+.warehouse-area-options label{display:flex;align-items:center;gap:8px;padding:5px 7px;margin:0;cursor:pointer}
+.warehouse-area-options label:hover{background:var(--bg)}
+.warehouse-area-options input[type=checkbox]{flex:none;width:16px;height:16px;margin:0}
 .complaint-category-options{
  position:absolute;z-index:10;top:calc(100% + 5px);left:0;width:100%;
  max-height:min(330px,50vh);overflow:auto;padding:8px;border:1px solid var(--line);border-radius:4px;

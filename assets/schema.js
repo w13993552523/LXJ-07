@@ -5430,7 +5430,7 @@ window.PAGES = [
     "group": "仓储管理",
     "name": "仓库库区映射",
     "kind": "editable",
-    "description": "按节点名称和节点编号维护 WMS 区域及 SAP 仓库的对应关系。",
+    "description": "按节点名称和节点编号维护 WMS 区域、SAP 仓库及库存地点的对应关系。",
     "listOnly": true,
     "linkFirstColumn": false,
     "filters": [
@@ -5448,6 +5448,8 @@ window.PAGES = [
       {"name": "关联WMS区域名称"},
       {"name": "SAP仓库编码"},
       {"name": "SAP仓库名称"},
+      {"name": "库存地点编码"},
+      {"name": "库存地点名称"},
       {"name": "创建时间"},
       {"name": "更新时间"},
       {"name": "操作"}
