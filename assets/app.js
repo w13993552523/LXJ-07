@@ -109,6 +109,7 @@ function sample(name,i,p){
  if(p.id==='event'&&name==='预计时间描述')return '预计当日完成现场核查';
  if(name==='序号'||name==='排序'||name==='站点顺序')return String(n);
  if(name.includes('版本'))return ['V1.0','V1.1','V2.0'][i%3];
+ if(p.id==='driver'&&name==='状态')return i%4===3?'禁用':'启用';
  if(name==='状态')return ['template','link'].includes(p.kind)?['启用','启用','禁用','草稿'][i%4]:p.id==='consumer'?['生效中','草稿','待配置'][i%3]:p.id==='storage'?['已配置','未配置'][i%2]:'启用';
  if(name==='原料收货数量')return (Number(REPORT_MODEL.links.find(l=>l.name==='门店收货').tables.find(t=>t.id==='stb_storeReceiptDetail').fields.find(f=>f.key==='received_quantity').example)*(p.id==='forward'?12:1)).toFixed(4);
  if(name==='报告状态')return '开放中';
@@ -177,6 +178,7 @@ function sample(name,i,p){
 }
 function records(p){
  if(p.id==='knowledge')return knowledgeRecords();
+ if(p.id===warehouseMappingId)return warehouseMappingRecords();
  if(p.id==='kitchen'&&!dataStore.kitchen){
   dataStore.kitchen=kitchenNames.map((name,i)=>({
    _key:'kitchen-demo-'+i,'央厨ID':'CK00'+(i+1),'央厨名称':name,'创建人':'食安管理员',
@@ -253,7 +255,7 @@ function records(p){
 function page(){return PAGES.find(p=>p.id===state.page)||PAGES[0]}
 function row(){const p=page(),ctx=state.routeContext;if(ctx&&location.hash.split('/')[1]==='detail'){const contextual=overviewContextRecord(p,ctx);if(contextual)return contextual}return records(p)[state.index]||records(p)[0]}
 function displayTerms(value,p=page()){
- if(p.id==='knowledge')return String(value??'');
+ if(p.id==='knowledge'||p.id===warehouseMappingId)return String(value??'');
  const item=p.id==='dish'||p.id==='loss'?'菜品':'原料';
  let text=String(value??'');
  if(p.id==='dish')text=text.replace(/物料(?=类型|状态)/g,'菜品');
@@ -450,6 +452,7 @@ function listHTML(p){
   const field=p.id==='complaint'?'修改时间':'更新时间';
   rows=[...rows].sort((a,b)=>String(b[field]??'').localeCompare(String(a[field]??'')));
  }
+ if(p.id===warehouseMappingId)rows.sort((a,b)=>b['更新时间'].localeCompare(a['更新时间']));
  if(p.id==='knowledge'){
   const date=doc=>doc[knowledgeUpdateColumn]?.split(' / ')[1]||doc['上传时间']||'';
   rows.sort((a,b)=>date(b).localeCompare(date(a)));
@@ -516,7 +519,18 @@ function subtableHTML(t, sourceRows){
  if(t.mode==='material-trace-card')return materialTraceCardHTML(row());
  if(t.mode==='dish-trace-card')return dishTraceCardHTML(row());
  if(t.mode==='trace-cards')return traceCardListHTML();
- if(page().id==='dish'&&t.name==='BOM关系')return tableHTML(page(),dishMaterialRelations(row()).map(m=>({'父项编码':row()['成品编码'],'子项编码':m.code,'物料编码':m.code,'物料名称':m.name,'数量':'按有效配方','单位':'kg','BOM版本':'V1.0','生效开始时间':'2026-09-01','生效结束时间':'—','门店编码':'适用门店','映射状态':'已关联'})),t.fields);
+ if(page().id==='dish'&&t.name==='BOM关系'){
+  const dish=row(),storeTab=page().tabs.find(tab=>tab.name==='关联门店');
+  const storeCodes=[...new Set(subRows(storeTab,dish).map(store=>String(store['门店编码']??'').trim())
+   .filter(code=>code&&code!=='—'))];
+  const visibleStoreCodes=storeCodes.slice(0,3);
+  if(storeCodes.length>3)visibleStoreCodes.push('+'+(storeCodes.length-3));
+  return tableHTML(page(),dishMaterialRelations(dish).map(m=>({
+   '父项编码':dish['成品编码'],'子项编码':m.code,'物料编码':m.code,'物料名称':m.name,
+   '数量':'按有效配方','单位':'kg','BOM版本':'V1.0','生效开始时间':'2026-09-01','生效结束时间':'—',
+   '门店编码':visibleStoreCodes.length?visibleStoreCodes:'—','映射状态':'已关联'
+  })),t.fields);
+ }
  if(row()?._sourceSample&&t.mode==='info'&&!t.fields.some(f=>row()[f.name]))return '<div class="empty">暂无此项演示数据</div>';
  if(!t.fields.length)return `<div class="empty">${icon('empty')}<div>${row()?._sourceSample?'暂无此项演示数据':'暂无已接入数据'}</div><p class="note">${esc(t.note||'具体字段待源接口清单提供')}</p></div>`;
  if(t.mode==='info')return infoHTML(t.fields,row());
@@ -1763,6 +1777,12 @@ document.addEventListener('change',e=>{
 
 
 function rowAction(label,index){const p=page();state.index=index;state.tab=0;state.detailTables.clear();
+ if(p.id===warehouseMappingId){
+  const record=records(p)[index];
+  if(label==='修改'&&record)openWarehouseMappingEditor(record);
+  if(label==='删除')confirmWarehouseMappingDelete(record);
+  return;
+ }
  if(['role','user'].includes(p.id)&&['查看授权记录','查看变更记录'].includes(label)){showPermissionHistory();return}
  if(p.id==='overview'&&label==='溯源环节定义'){return}
  if(['查看','详情','查看详情'].includes(label)){if(p.kind==='knowledge'&&row()._file){openKnowledgeFile(row(),true);return}if(p.detailMode==='page')navigate(p.id,'detail',index);else detailOverlay(index);return}
@@ -1806,7 +1826,12 @@ function settingsChanged(el){const c=state.components[state.componentIndex];if(!
  if(['fuse','tag','logic','fuseMode','compare'].includes(k)){rememberEditor();render()}
  else if(k==='title'){$$('.phone-card h4')[state.componentIndex].textContent=displayTerms(v||c.type)}
 }
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='filters-form')doSearch();else if(e.target.id==='category-editor')saveKnowledgeCategory()});
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.id==='filters-form')doSearch();
+ else if(e.target.id==='category-editor')saveKnowledgeCategory();
+ else if(e.target.id==='warehouse-mapping-editor'&&state.overlay?.task==='warehouse-mapping-edit')saveWarehouseMapping(e.target);
+});
 function doSearch(){if(page().id==='public-report')state.closedSelection=new Set();state.filters={};$$('[data-field]',$('#filters-form')).forEach(el=>{const n=el.dataset.field;if(el.dataset.part){state.filters[n]||={};state.filters[n][el.dataset.part]=el.value}else state.filters[n]=el.value});state.pageNo=1;render()}
 document.addEventListener('click',e=>{
  const categoryPicker=$('.complaint-category-picker[open]');
@@ -1908,6 +1933,7 @@ document.addEventListener('click',e=>{
  if(['stage','stage-prev','stage-next'].includes(act)){state.stage=num;render();return}
  if(act==='anchor'){$('#report-section-0-'+num)?.scrollIntoView({behavior:'smooth',block:'start'});return}
 
+ if(act==='new'&&p.id===warehouseMappingId){openWarehouseMappingEditor();return}
  if(act==='new'){state.editor=null;if(['template','link','alert','consumer','consumer-link'].includes(p.kind))navigate(p.id,'new');else if(p.kind==='knowledge')knowledgeModal(true);else editModal(p,true);return}
  if(act==='new-version'){if(state.templateChoice==null){toast('请先单选一个模板');return}const old=records(p)[state.templateChoice];state.editor=null;navigate(p.id,'new');state.editor.values={...old,'版本号':'V1.'+((Number((old['版本号']||'V1.0').split('.')[1])||0)+1),'状态':'草稿'};state.stageDraft=structuredClone(old._stages||state.stageDraft);state.editor.sourceKey=old._key;render();toast('以选中模板创建新版本，原版本保留');return}
  if(act==='overlay-edit'){closeOverlay();editModal(p);return}if(act==='save-modal'){const v=formValues();if(['role','user'].includes(p.id)&&!state.editor.isNew&&((v['状态']&&v['状态']!==row()['状态'])||(v['账号来源/状态']&&v['账号来源/状态']!==row()['账号来源/状态']))){rememberEditor();openOverlay('确认状态变更','<div class="field"><label>变更原因</label><textarea id="status-reason"></textarea></div>',btn('确认保存','status-save','primary')+btn('取消','close-overlay','plain'));return}saveEditor(p,false,true);return}
@@ -1979,6 +2005,10 @@ document.addEventListener('click',e=>{
   commitKitchens(records(p).filter(r=>r._key!==state.overlay.recordKey),'央厨信息已删除');
   return;
  }
+ if(act==='warehouse-mapping-delete'&&state.overlay?.task==='warehouse-mapping-delete'&&p.id===warehouseMappingId){
+  commitWarehouseMappings(records(p).filter(record=>record._key!==state.overlay.recordKey),'仓库库区映射已删除');
+  return;
+ }
  if(act==='delete-record'&&p.kind==='knowledge'){
   const docs=records(p),doc=docs[state.index];
   if(!doc||!commitKnowledge(docs.filter(item=>item!==doc)))return;
@@ -1995,6 +2025,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const el=e.target;if(el.hasAttribute('data-route-progress')){controlDeliveryRoute(el,'seek');return}if(page().kind==='alert'&&['配置名称','配置说明'].includes(el.name)){const counter=$('[data-count-for="'+el.name+'"]');if(counter)counter.textContent=el.value.length+' / '+el.maxLength;}if(el.id==='nav-query'){state.navQuery=el.value;const pos=el.selectionStart;render();$('#nav-query').focus();$('#nav-query').setSelectionRange(pos,pos)}if(el.dataset.setting)settingsChanged(el);if(el.dataset.cond)state.conditions[Number(el.dataset.num)][el.dataset.cond]=el.value;});
 document.addEventListener('change',async e=>{const el=e.target,o=state.overlay;
+ if(el.matches('#warehouse-mapping-editor [name=wmsArea],#warehouse-mapping-editor [name=sapWarehouse]')){
+  updateWarehouseMappingFields(el.form);
+  return;
+ }
  if(el.id==='knowledge-file'){showKnowledgeSelection(el);return}
  if(o?.task==='template-coverage'){
   if(el.id==='coverage-supplier'){
@@ -2399,7 +2433,7 @@ function detailDemoValues(i=0){return {
  '验收温度要求':'按物料温层及采购验收标准核对',
  '随货资料要求':'随货单、批次信息及对应检验凭证齐全',
  '标准说明':'原型示例字段与内容，非正式验收依据',
- '健康证图片':'演示凭证'
+ '健康证图片':'演示凭证','有效日期起':'2026-09-01','有效日期止':'2027-08-31'
 };}
 function multiValueHTML(values){return `<div class="multi-value">${values.map(v=>`<span class="value-chip">${esc(v)}</span>`).join('')}</div>`;}
 function openDriverHealth(){
