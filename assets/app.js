@@ -372,6 +372,7 @@ function filteredRows(p){
     const date=String(r[n]||'').slice(0,10);
     return (!val.start&&!val.end)||(date!==''&&(!val.start||date>=val.start)&&(!val.end||date<=val.end));}
    if(!val)return true;
+   if(p.id===warehouseMappingId&&warehouseMappingAreaFields.includes(name))return warehouseMappingAreaMatches(r,state.filters);
    if(p.id==='complaint'&&name===complaintCategoryFilter){
     const actual=complaintCategoryPath(r);
     return readComplaintCategory(val).every((label,i)=>actual[i]===label);
@@ -1836,6 +1837,8 @@ function doSearch(){if(page().id==='public-report')state.closedSelection=new Set
 document.addEventListener('click',e=>{
  const categoryPicker=$('.complaint-category-picker[open]');
  if(categoryPicker&&!categoryPicker.contains(e.target))categoryPicker.open=false;
+ const warehouseAreaPicker=$('.warehouse-area-picker[open]');
+ if(warehouseAreaPicker&&!warehouseAreaPicker.contains(e.target))warehouseAreaPicker.open=false;
  const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act,p=page(),num=Number(el.dataset.num)||0;
  if(act==='categories'){openKnowledgeCategories();return}
  if(act==='category-rename'||act==='category-delete'){openKnowledgeCategories(act==='category-rename'?'rename':'delete',el.dataset.category);return}
@@ -2025,8 +2028,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const el=e.target;if(el.hasAttribute('data-route-progress')){controlDeliveryRoute(el,'seek');return}if(page().kind==='alert'&&['配置名称','配置说明'].includes(el.name)){const counter=$('[data-count-for="'+el.name+'"]');if(counter)counter.textContent=el.value.length+' / '+el.maxLength;}if(el.id==='nav-query'){state.navQuery=el.value;const pos=el.selectionStart;render();$('#nav-query').focus();$('#nav-query').setSelectionRange(pos,pos)}if(el.dataset.setting)settingsChanged(el);if(el.dataset.cond)state.conditions[Number(el.dataset.num)][el.dataset.cond]=el.value;});
 document.addEventListener('change',async e=>{const el=e.target,o=state.overlay;
- if(el.matches('#warehouse-mapping-editor [name=wmsArea],#warehouse-mapping-editor [name=sapWarehouse]')){
-  updateWarehouseMappingFields(el.form);
+ if(el.matches('#warehouse-mapping-editor select,#warehouse-mapping-editor [name=wmsArea]')){
+  updateWarehouseMappingFields(el);
   return;
  }
  if(el.id==='knowledge-file'){showKnowledgeSelection(el);return}
