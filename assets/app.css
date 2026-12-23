@@ -220,3 +220,46 @@ button.plain:disabled{background:var(--light);color:rgba(0,128,66,.4);border-col
  .category-list li>div{grid-row:1/3;grid-column:2}
  .knowledge-attachment{margin:0 0 10px}
 }
+
+.consumer-basic-form .consumer-dish-value{min-height:34px;display:flex;align-items:center;gap:8px}
+.consumer-basic-form .note{margin:6px 0}
+.consumer-config-layout{grid-template-columns:minmax(180px,.7fr) minmax(280px,1.08fr) minmax(295px,1.22fr);align-items:start;gap:16px}
+.consumer-config-layout>section{margin:0;min-width:0}
+.consumer-config-layout .section-title{padding-inline:14px}
+.consumer-palette-panel .component-palette{padding:12px;gap:8px}
+.consumer-palette-panel .component-palette button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px;font-size:12px}
+.consumer-component-list{display:grid;gap:6px;padding:10px;max-height:420px;overflow:auto}
+.consumer-component-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 6px;border:1px solid var(--line);border-radius:6px;padding:6px}
+.consumer-component-item.selected{border-color:var(--primary);background:#f2faf5}
+.consumer-component-item>button{overflow-wrap:anywhere;text-align:left;padding:1px 4px}
+.consumer-component-item small{font-size:11px;color:var(--muted);white-space:nowrap}
+.consumer-component-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.consumer-component-actions button{min-height:24px;padding:1px 5px}
+.consumer-config-phone{width:min(370px,calc(100% - 24px));min-height:500px;margin:14px auto 18px;padding:10px;border-width:5px;background:#edf6ef}
+.consumer-config-phone .phone-header{background:transparent;color:var(--text);font-weight:700;padding:10px}
+.consumer-config-phone .phone-card .tools{display:none}
+.consumer-chain-canvas{padding:8px;border:1px solid transparent;border-radius:9px}
+.consumer-chain-canvas.selected{border-color:var(--primary)}
+.consumer-chain-title{display:block;margin:0 0 8px;font-weight:700;background:none;border:0;padding:4px}
+.consumer-material-nav,.consumer-chain-nav{display:flex;gap:6px;overflow:auto;padding:2px 1px 8px}
+.consumer-material-nav button,.consumer-chain-nav button{flex:0 0 auto;max-width:175px;white-space:normal;overflow-wrap:anywhere;font-size:11px}
+.consumer-chain-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center;width:66px;min-height:61px;padding:5px 4px;line-height:1.3}
+.consumer-material-nav button[aria-pressed=true],.consumer-chain-nav button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:white}
+.consumer-chain-nav .icon,.consumer-icon-choice .icon{width:20px;height:20px}
+.consumer-stage-icon{width:24px;height:24px;object-fit:contain}
+.consumer-dish-image{width:100%;height:84px;border-radius:6px;background:#e3efe4;color:var(--primary);object-fit:cover}
+div.consumer-dish-image{display:flex;align-items:center;justify-content:center;gap:6px}
+.consumer-config-layout .component-settings{padding:14px}
+.consumer-stage-list{display:grid;gap:12px}
+.consumer-stage-list fieldset{margin:0;border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0}
+.consumer-stage-list legend{font-size:12px;padding:0 6px;color:var(--muted)}
+.consumer-stage-list fieldset .field+.field{margin-top:8px}
+.consumer-icon-choice{display:flex;align-items:center;gap:8px}
+.consumer-icon-choice select{min-width:0;flex:1}
+.consumer-bom-list{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-top:6px}
+.consumer-bom-list label{display:flex;align-items:flex-start;gap:7px;padding:5px 0}
+.consumer-bom-list input{width:auto;flex:none;margin-top:4px}
+.consumer-report-chain>.phone-card{border-color:var(--line);margin-bottom:6px}
+@media(max-width:1200px){.consumer-config-layout{grid-template-columns:minmax(155px,.71fr) minmax(236px,1fr) minmax(233px,1.1fr);gap:10px}}
+@media(max-width:1000px){.consumer-config-layout{grid-template-columns:minmax(145px,.65fr) minmax(230px,1fr)}.consumer-config-layout .consumer-properties{grid-column:1/-1}}
+@media(max-width:800px){.consumer-config-layout{grid-template-columns:minmax(0,1fr)}}

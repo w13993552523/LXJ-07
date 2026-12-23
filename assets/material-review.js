@@ -118,7 +118,7 @@ function consumerVisibleMaterials(r=row()){
  const materials=dishMaterialRelations(config||r),visible=config?visibleMaterialCodes(config):materials.map(m=>m.code);
  return materials.filter(m=>visible.includes(m.code));
 }
-function consumerPreviewMaterial(){const available=consumerVisibleMaterials();return available.find(m=>Number(m.code.slice(-1))===state.publicMaterial)||available[0]||null;}
+function consumerPreviewMaterial(){const available=consumerVisibleMaterials();return available.find(m=>String(m.code)===state.publicMaterial)||available[0]||null;}
 function traceCardSections(sections){
  const valueOrDash=value=>value==null||value===''?'—':value;
  return '<div class="material-card-sections">'+sections.filter(([,entries])=>entries?.length).map(([title,entries,headers])=>{
