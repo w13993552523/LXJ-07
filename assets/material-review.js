@@ -11,6 +11,48 @@ const traceCardFields=[
  ['unit_id','单位ID'],['dept_id','部门ID'],['is_draft','是否草稿'],['ref_id','草稿对应正式行ID'],
  ['draft_data','草稿表单快照'],['data_state','数据状态']
 ];
+const materialTraceColumns={
+ ggzb:[
+  ['xm','项目','指标名称'],['bz','标准','标准要求'],
+  ['jcff','检查方法','检验方式','检验方法'],['jcpl','检查频率','检验频率']
+ ],
+ lhzb:[
+  ['xm','项目','指标名称'],['xz','限值','限制','标准要求'],['zxbz','执行标准'],
+  ['jcff','检测方法','检验方法'],['jypl','检验频率']
+ ],
+ wswzb:[
+  ['xm','项目','指标名称'],['zbn','指标 n','n'],['zbc','指标 c','c'],
+  ['zbm','指标 m','m'],['zbdm','指标大 M','指标 M','M'],
+  ['zxbz','执行标准'],['jcff','检测方法','检验方法'],['jypl','检验频率']
+ ],
+ gysxx:[['gysmc','供应商名称','名称'],['lxr','联系人'],['lxdh','联系电话']]
+};
+const materialStandardConditions=[['xm','项目'],['yq','要求'],['rb','让步'],['js','拒收']];
+const materialStandardPhotos=[['sm','说明'],['jsfw','可接受范围'],['tp','图片']];
+const materialStandardTables=[
+ ['ggyq','感官要求',materialTraceColumns.ggzb],
+ ['lhzb','理化指标',materialTraceColumns.lhzb.map(column=>
+  column[0]==='jcff'?['jcff','监测方法','检测方法','检验方法']:column)],
+ ['wswzb','微生物指标',materialTraceColumns.wswzb],
+ ['qtzb','其他指标',[['xm','项目'],['yq','要求']]],
+ ['clyq','车辆要求',materialStandardConditions],
+ ['bzyq','包装要求',materialStandardConditions],
+ ['ysff','验收方法',materialStandardConditions],
+ ['cybl','抽样比例',[['dwsm','单位数目'],['cjjs','抽检基数']]],
+ ['clzy','测量指引',[['zbsm','步骤说明'],['jcpl','检测频率'],['tp','图片']]],
+ ['blpzp','不良品产品照片',materialStandardPhotos],
+ ['bhgpzp','不合格品产品照片',materialStandardPhotos]
+];
+const materialStandardChangeColumns=[
+ ['businessKey','标准业务唯一编码'],['time','操作时间'],['user','操作人姓名'],
+ ['bglx','操作类型'],['wlmc','物料名称'],['content','本次变更中文明细']
+];
+const materialStandardAttachmentColumns=[
+ ['id','附件 ID'],['affairId','关联主信息 ID'],['title','附件原始名'],['fileName','附件存储名'],
+ ['path','存放路径'],['url','文件地址'],['fileSize','附件大小'],['md5','MD5 值'],
+ ['mimeType','文件类型'],['type','附件类别'],['sort','排序'],['classified','密级'],
+ ['createUser','创建人姓名'],['createUserId','创建人 ID'],['createTime','创建时间']
+];
 function materialEntity(p=page(),r=row()){
  const prefix={material:'原料',semi:'半成品',dish:'成品'}[p.id]||'原料';
  return {name:r[prefix+'名称']||'—',code:r[prefix+'编码']||'—',category:r[prefix+'分类']||'—'};
@@ -48,13 +90,32 @@ function traceCardValue(key,v){
  return typeof v==='object'?JSON.stringify(v,null,2):String(v);
 }
 function traceCardInfo(card,keys){return `<div class="info-grid trace-card-info">${keys.map(k=>`<div class="info-item" data-card-field="${k}"><label>${esc(traceCardFields.find(f=>f[0]===k)[1])}</label><div class="value">${esc(traceCardValue(k,card[k]))}</div></div>`).join('')}</div>`;}
-function traceCardJSON(card,key){
- let data=card[key];if(typeof data==='string'){try{data=JSON.parse(data)}catch{return `<div data-card-field="${key}" class="trace-json-empty">数据格式待核验<pre>${esc(data)}</pre></div>`}}
- if(!data||typeof data!=='object')return `<div data-card-field="${key}" class="trace-json-empty">暂无数据</div>`;
- const rows=Array.isArray(data)?data:[data];if(!rows.length)return `<div data-card-field="${key}" class="trace-json-empty">暂无数据</div>`;
- if(rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))return `<pre data-card-field="${key}" class="trace-json-empty">${esc(JSON.stringify(data,null,2))}</pre>`;
- const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(key=>!isSourceDeleteField(key));
- return `<div class="table-scroll" data-card-field="${key}"><table class="data-table trace-json-table"><thead><tr>${keys.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${keys.map(k=>`<td>${esc(traceCardValue(k,r[k]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function traceCardJSON(card,key,columns,cellValue=(field,value)=>esc(traceCardValue(field,value))){
+ let data=card[key],invalid=false;
+ if(typeof data==='string'){
+  try{data=JSON.parse(data.trim()||'null')}
+  catch{
+   if(!columns)return `<div data-card-field="${key}" class="trace-json-empty">数据格式待核验<pre>${esc(data)}</pre></div>`;
+   invalid=true;
+  }
+ }
+ let rows=Array.isArray(data)?data:data&&typeof data==='object'?[data]:[];
+ const validRow=row=>row&&typeof row==='object'&&!Array.isArray(row);
+ if(rows.some(row=>!validRow(row))){
+  if(!columns)return `<pre data-card-field="${key}" class="trace-json-empty">${esc(JSON.stringify(data,null,2))}</pre>`;
+  invalid=true;
+  rows=rows.filter(validRow);
+ }
+ if(!rows.length&&!columns)return `<div data-card-field="${key}" class="trace-json-empty">暂无数据</div>`;
+ const fields=columns||[...new Set(rows.flatMap(r=>Object.keys(r)))]
+  .filter(field=>!isSourceDeleteField(field)).map(field=>[field,field]);
+ const body=rows.map(row=>`<tr>${fields.map(([field,label,...aliases])=>{
+  const value=[field,label,...aliases].map(name=>row[name]).find(value=>value!=null&&value!=='');
+  return `<td>${cellValue(field,value)}</td>`;
+ }).join('')}</tr>`).join('');
+ const notice=invalid||!rows.length?`<tr><td colspan="${fields.length}" class="empty">${invalid?'数据格式待核验':'暂无数据'}</td></tr>`:'';
+ return `<div class="table-scroll" data-card-field="${key}"><table class="data-table trace-json-table">
+  <thead><tr>${fields.map(([,label])=>`<th ${columns?'data-literal-label':''}>${esc(label)}</th>`).join('')}</tr></thead><tbody>${body}${notice}</tbody></table></div>`;
 }
 function openTraceCard(index){
  const card=materialTraceCards()[index];if(!card)return;
@@ -130,16 +191,18 @@ function traceCardSections(sections){
 }
 
 function materialCardDetails(card){
- return traceCardSections([
+ const details=traceCardSections([
   ['基本信息',card.basics],
-  ['感官指标',card.sensory,['项目','标准']],
-  ['检验指标',card.inspections,['项目','限制','执行标准','检测方法']],
   ['资质证件',card.credentials,['证件名称','收集与归档情况']],
   ['储运要求',card.storage],
-  ['供应商信息',card.supplier],
   ['包装标签',card.label],
   ['营养成分表',card.nutrition,['项目','每100g','NRV%']]
  ]);
+ const tables=Object.entries(materialTraceColumns).map(([key,columns])=>{
+  const title=traceCardFields.find(([field])=>field===key)[1];
+  return panel(title,traceCardJSON(card,key,columns));
+ });
+ return details+`<div class="material-card-sections">${tables.join('')}</div>`;
 }
 
 function dishTraceCardFor(record){
@@ -188,35 +251,82 @@ function materialTraceCardHTML(r){
  const basics=[['产品名称',card.wlmc],['产品分类',card.wlfl],['用途',card.yt],['产地',card.cd],
   ['是否转基因',traceCardValue('sfgm',card.sfgm)],['是否添加防腐剂',traceCardValue('sftjfj',card.sftjfj)]];
  const storage=[['存储要求',card.ccyq],['运输要求',card.ysyq],['保质期',card.bzq],['允收期',card.ysq]];
- // Existing single-card data may contain arrays or serialized records from the PLM mock.
- return materialCardDetails({basics,storage})+
-  [['感官指标','ggzb'],['理化指标','lhzb'],['微生物指标','wswzb'],['供应商信息','gysxx']]
-   .map(([title,key])=>panel(title,traceCardJSON(card,key))).join('');
+ return materialCardDetails({...card,basics,storage});
+}
+
+function materialStandardRows(record){
+ if(Object.hasOwn(record,'bgnr')||materialStandardTables.some(([key])=>Object.hasOwn(record,key)))return record;
+ const legacy=record._sourceSample?record:{...detailDemoValues(state.index),...record};
+ const valid=value=>value!=null&&value!==''&&value!=='—';
+ const id=record['验收标准编号'];
+ const sensory=legacy['感官要求'],packaging=legacy['包装要求'];
+ return {
+  ggyq:valid(sensory)?[{id:id+'-GG-01',xm:'感官',bz:sensory}]:[],
+  bzyq:valid(packaging)?[{id:id+'-BZ-01',xm:'包装',yq:packaging}]:[],
+  qtzb:['验收温度要求','随货资料要求']
+   .filter(name=>valid(legacy[name])).map((name,index)=>({id:id+'-QT-0'+(index+1),xm:name,yq:legacy[name]}))
+ };
+}
+
+function materialStandardCell(field,value){
+ if(field==='tp'&&value!=null&&value!==''&&(!Array.isArray(value)||value.length)){
+  return `<details><summary>查看图片附件${Array.isArray(value)?'（'+value.length+'）':''}</summary>
+   ${traceCardJSON({tp:value},'tp',materialStandardAttachmentColumns,materialStandardCell)}</details>`;
+ }
+ if(field==='tp')return '—';
+ if(field==='jcpl'||field==='jypl'){
+  const frequencies={1:'每批',2:'每半年',3:'每年'};
+  if(Object.hasOwn(frequencies,value))return frequencies[value];
+ }
+ if(field==='bglx'&&String(value)==='2')return '修改';
+ if(field==='url'&&typeof value==='string'&&/^https?:\/\/[^\s]+$/i.test(value)){
+  return `<a href="${esc(value)}" target="_blank" rel="noopener noreferrer">查看文件</a>`;
+ }
+ if(field==='createTime'&&/^\d{13}$/.test(String(value)))return esc(localTemperatureTime(Number(value)));
+ return esc(traceCardValue(field,value)).replace(/\r\n?|\n/g,'<br>');
+}
+
+function materialStandardChangeHTML(value){
+ const separator='@@MODIFY@@';
+ const index=typeof value==='string'?value.indexOf(separator):-1;
+ const text=typeof value==='string'?(index<0?value:value.slice(0,index)).trim():'';
+ const changes=index>=0?value.slice(index+separator.length).trim():typeof value==='string'?[]:value;
+ const note=text?`<div class="trace-json-empty"><strong>中文变更明细</strong><br>${materialStandardCell('content',text)}</div>`:'';
+ return panel('变更内容',note+traceCardJSON({bgnr:changes||[]},'bgnr',materialStandardChangeColumns,materialStandardCell));
+}
+
+function materialAcceptanceStandardHTML(record,fields){
+ const data=materialStandardRows(record);
+ const tables=materialStandardTables.map(([key,title,columns])=>panel(title,
+  traceCardJSON(data,key,[['id','当前记录唯一标识'],...columns],materialStandardCell)
+ )).join('');
+ return `<div class="material-card-sections">${panel('标准基本信息',infoHTML(fields,record))}
+  ${tables}${materialStandardChangeHTML(data.bgnr)}</div>`;
 }
 
 function blackLayerTraceCard(){
  return {
   basics:[['产品名称','黑千层，600G/包'],['产品分类','速冻食品'],['用途',''],['产地',''],
    ['是否转基因',''],['是否添加防腐剂','']],
-  sensory:[
+  ggzb:[
    ['规格','600G/包（固形物含量不低于500g）'],
    ['色泽','呈黑褐色、深棕褐色，色泽自然，无异常发白、发灰、发绿现象，无血点'],
    ['气味','具有牛毛肚特有的气味，无腐败、酸败、腥臭等异味'],
    ['形态','千层叶片层次清晰，肚丝完整，碎渣少；肉质紧实有弹性，手捏回弹好，无软烂、发黏现象'],
    ['固形物含量','解冻后拆袋倒入漏勺沥水3-5分钟，至滴水不成线，固形物重量不低于500G/包']
-  ],
-  inspections:[
+  ].map(([xm,bz])=>({xm,bz})),
+  lhzb:[
    ['铅（以Pb计）/（mg/kg）','≤0.45','Q/HDSP 0001 S','GB 5009.12'],
    ['总砷（以As计）/（mg/kg）','≤0.5','Q/HDSP 0001 S','GB 5009.11'],
    ['镉（以Cd计）/（mg/kg）','≤0.1','Q/HDSP 0001 S','GB 5009.15'],
    ['铬（以Cr计）/（mg/kg）','≤1.0','Q/HDSP 0001 S','GB 5009.123'],
    ['N-二甲基亚硝胺/（μg/kg）','≤3','Q/HDSP 0001 S','GB 5009.26']
-  ],
+  ].map(([xm,xz,zxbz,jcff])=>({xm,xz,zxbz,jcff})),
   credentials:[['营业执照','SRM已收集审核归档'],['食品安全许可证',''],['型检报告',''],
    ['出厂检验报告','WMS已收集审核归档']],
   storage:[['存储要求','冷藏'],['运输要求','冷链运输'],['保质期','59天（10家门店使用测试）'],
    ['允收期','进货日期距离生产日期1/3期限']],
-  supplier:[['名称',''],['联系人',''],['联系电话','']],
+  gysxx:[],
   label:[['品名','黑千层'],['净含量','600g（固形物≥500g）'],['生产日期','2026/08/25'],
    ['保质期至','2026/10/23'],['配料','牛百叶、水、食品添加剂（碳酸钠、木瓜蛋白酶）'],
    ['贮存条件','0–4℃保存'],['产品执行标准代号','Q/HDSP 0001 S'],['产品编码','Q2000001S'],

@@ -290,3 +290,34 @@ function kitchenInputTotals(inputs){
   ...values,totalInputQuantity:complete?quantity.toFixed(4):'—'
  }));
 }
+
+function sourceDetailRows(record,tabName){
+ const reference=record._sourceDetailRefs?.[tabName];
+ return window.LXJ_SOURCE.details?.[reference]||record._sourceTabs?.[tabName]||[];
+}
+
+function productionOrderProcessData(record){
+ return kitchenSourceProcesses(
+  {production:record,inputs:sourceDetailRows(record,'投料明细')},
+  {productionOrderNo:record['生产订单号'],factoryCode:record['央厨编码']}
+ );
+}
+
+function productionOrderFieldRows(fields,rows){
+ return rows.map(row=>Object.fromEntries(fields.map(field=>[field.name,sourceValue(row[field.key])])));
+}
+
+function productionOrderTabRows(tab,record){
+ if(tab.reportTable==='ftb_productionInspection'){
+  return sourceDetailRows(record,tab.name).map(line=>({...line,
+   '生产订单号':sourceValue(line['生产订单号']??line['来源生产订单号'])
+  }));
+ }
+ const {processes,inputs}=productionOrderProcessData(record);
+ if(tab.reportTable==='stb_materialInputSummary'){
+  return productionOrderFieldRows(tab.fields,kitchenInputTotals(inputs));
+ }
+ return productionOrderFieldRows(tab.fields,processes).map((line,index)=>({...line,
+  _productionProcessIndex:index,'投料明细':processes[index].inputs.length
+ }));
+}
