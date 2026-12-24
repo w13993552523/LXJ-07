@@ -7,6 +7,10 @@ function icon(n){return `<span class="icon" aria-hidden="true"><svg viewBox="0 0
 function btn(t,a,cls='',extra=''){return `<button class="${cls}" data-act="${a}" ${extra}>${esc(t)}</button>`}
 function ibtn(t,a,ic,cls='',extra=''){return `<button class="btn-icon ${cls}" data-act="${a}" ${extra}>${icon(ic)}${esc(t)}</button>`}
 const groups=[...new Set(PAGES.filter(p=>!p.hiddenFromMenu).map(p=>p.group))];
+const productionOrderReportTables=REPORT_DETAIL_MODEL.links.find(link=>link.name==='央厨加工').tables;
+for(const tab of PAGES.find(p=>p.id==='production').tabs){
+ tab.fields=reportVisibleFields(productionOrderReportTables.find(table=>table.id===tab.reportTable));
+}
 const canCreateListRecord=p=>['template','link','alert','consumer','consumer-link','editable','knowledge'].includes(p.kind);
 const canCreateTemplateVersion=p=>p.kind==='template'&&!hasTemplateCoverage(p);
 const groupIcons=['report','shield','template','alert','leaf','farm','box','box','gear','truck','store','user','gear'];
@@ -335,7 +339,13 @@ function tableHTML(p,rows,fields=p.columns,main=false){
  const ff=main&&!hasAction&&p.uiActions.length&&p.showActionColumn!==false?[...fields,{name:'操作'}]:fields;
  const all=main?dataStore[p.id]:null;
  const linkColumn=p.id==='public-report'?'消费者溯源报告编码':p.linkColumn||ff[0]?.name;
- return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" title="${esc(f.description||f.note||f.label||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&f.name===linkColumn&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
+ const cell=(f,r,index)=>{
+  if(p.id==='production'&&f.relatedTable==='stb_materialInput'){
+   return `<a class="text" href="#production-inputs" data-act="production-inputs" data-num="${r._productionProcessIndex}">投料明细（${r[f.name]}）</a>`;
+  }
+  return valueCell(f.name,businessFieldValue(p,ff,r,f.name),p,index);
+ };
+ return `<div class="table-scroll"><table class="data-table"><thead><tr>${main&&p.id==='public-report'?`<th class="check sticky-check"><input type="checkbox" data-public-select-page aria-label="选择本页可关闭报告" ${rows.every(r=>r['报告状态']==='已关闭')?'disabled':''} ${rows.some(r=>r['报告状态']!=='已关闭')&&rows.filter(r=>r['报告状态']!=='已关闭').every(r=>state.closedSelection?.has(r._key))?'checked':''}></th>`:main&&canCreateTemplateVersion(p)?'<th class="check">选择</th>':''}${ff.map((f,i)=>`<th class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}" ${f.literalLabel?'data-literal-label':''} title="${esc(f.description||f.note||f.label||f.name)}">${esc(f.label||f.name)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,k)=>`<tr>${main&&p.id==='public-report'?`<td class="check sticky-check"><input type="checkbox" data-public-key="${esc(r._key)}" aria-label="选择报告 ${esc(r['消费者溯源报告编码'])}" ${state.closedSelection?.has(r._key)?'checked':''} ${r['报告状态']==='已关闭'?'disabled':''}></td>`:''}${main&&canCreateTemplateVersion(p)?`<td class="check"><input type="radio" name="template-choice" data-act="select-template" value="${all.indexOf(r)}" ${state.templateChoice===all.indexOf(r)?'checked':''} aria-label="选择模板"></td>`:''}${ff.map((f,i)=>`<td class="${main&&i===0?'sticky-first':''} ${f.name==='操作'?'sticky-action':''}">${main&&f.name===linkColumn&&p.uiActions.length&&p.linkFirstColumn!==false?`<button class="text code" data-act="row-action" data-index="${all.indexOf(r)}" data-label="查看">${esc(r[f.name])}</button>`:cell(f,r,main?all.indexOf(r):k)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${ff.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>`;
 }
 function control(f,v='',readonly=false,scope='filter'){
  if(scope==='filter'&&page().id==='complaint'&&f.name===complaintCategoryFilter)return complaintCategoryControl(f,v);
@@ -476,8 +486,7 @@ function panel(title,body,tools=''){return `<section class="panel"><div class="s
 function subRows(t,r=row()){
  if(t.name==='巡检整改明细')return inspectionRectificationRows(t,r);
  if(r?._sourceSample){
-  const reference=r._sourceDetailRefs?.[t.name];
-  const rows=window.LXJ_SOURCE.details?.[reference]||r._sourceTabs?.[t.name]||[];
+  const rows=sourceDetailRows(r,t.name);
   if(page().id==='delivery'&&t.name==='温度信息'){
    return rows.map(line=>({...line,'采集时间':[line['采集时间'],line['创建时间']].map(sourceValue).find(value=>value!=='—')??'—'}));
   }
@@ -518,6 +527,7 @@ function subtableFilterHTML(t,key,view){
 }
 function subtableHTML(t, sourceRows){
  if(t.mode==='material-trace-card')return materialTraceCardHTML(row());
+ if(t.mode==='material-acceptance-standard')return materialAcceptanceStandardHTML(row(),t.fields);
  if(t.mode==='dish-trace-card')return dishTraceCardHTML(row());
  if(t.mode==='trace-cards')return traceCardListHTML();
  if(page().id==='dish'&&t.name==='BOM关系'){
@@ -543,7 +553,7 @@ function subtableHTML(t, sourceRows){
  // The store workbook contains master data only. Keep the menu example in the detail view.
  const demoStoreMenu=page().id==='store'&&t.name==='门店售卖菜单'&&sourceRows==null&&current?._sourceSample
   &&!current._sourceDetailRefs?.[t.name]&&!Array.isArray(current._sourceTabs?.[t.name]);
- let allRows=sourceRows??subRows(t,current);
+ let allRows=sourceRows??(t.reportTable?productionOrderTabRows(t,current):subRows(t,current));
  if(t.sortBy)allRows=[...allRows].sort((a,b)=>String(a[t.sortBy]??'').localeCompare(String(b[t.sortBy]??'')));
  if(demoStoreMenu)allRows=[...new Map(records(PAGES.find(p=>p.id==='dish')).map(dish=>[String(dish['成品编码']),dish])).values()]
   .filter(dish=>!dish._dishTraceCardSample).map((dish,i)=>({
@@ -832,7 +842,7 @@ function generalDetail(p,r){
  if(p.id==='supplier'){const fields=[...new Map([...p.columns,...tabs.filter(t=>t.mode==='info').flatMap(t=>t.fields)].filter(f=>f.name!=='操作').map(f=>[f.name,f])).values()];return panel('基本信息与营业执照',infoHTML(fields,r))+tabs.filter(t=>t.mode!=='info').map(t=>panel(t.name,`<div class="tab-body">${subtableHTML(t)}</div>`)).join('')}
  const detail=p.showDetailTabs===false
   ?tabs.map(t=>panel(t.name,`<div class="tab-body">${subtableHTML(t)}</div>`)).join('')
-  :(tabs.length?`<section class="panel"><div class="tabs">${tabs.map((t,i)=>btn(t.name,'tab',`tab ${state.tab===i?'active':''}`,`data-num="${i}"`)).join('')}</div><div class="tab-body">${subtableHTML(tabs[state.tab]||tabs[0])}</div></section>`:'');
+  :(tabs.length?`<section class="panel"><div class="tabs">${tabs.map((t,i)=>btn(t.name,'tab',`tab ${state.tab===i?'active':''}`,`data-num="${i}" ${t.literalLabel?'data-literal-label':''}`)).join('')}</div><div class="tab-body">${subtableHTML(tabs[state.tab]||tabs[0])}</div></section>`:'');
  return (p.kind==='consumer-report'?reportSummaryHTML((p.reportDetailColumns||p.columns).filter(f=>f.name!=='操作'),r):panel('基本信息',infoHTML([...p.columns.filter(f=>!f.listOnly&&f.name!=='操作'),...(p.detailFields||[])],r)))+(p.id==='public-report'&&r._closedAt?panel('关闭记录',infoHTML([{name:'关闭时间'},{name:'关闭人'},{name:'关联事件'},{name:'关闭原因'}],{'关闭时间':r._closedAt,'关闭人':r._closedBy,'关联事件':r._closeEvent||'—','关闭原因':r._closeReason||'历史关闭记录'})):'')+detail;
 }
 function reportDisplayHTML(html){return ['report','consumer-report'].includes(page().kind)?html.replace(/主表|子表|孙表/g,'').replace(/大仓/g,'仓储'):html}
@@ -1651,9 +1661,25 @@ function componentSettingsHTML(){const c=state.components[state.componentIndex];
 }
 function consumerReportHTML(){if(row()['报告状态']==='已关闭')return panel('消费者展示状态','<div class="empty">此溯源报告已关闭，消费者不可查看。</div>');if(!consumerVisibleMaterials().length)return panel('消费者展示状态','<div class="empty">当前菜品暂无可向消费者展示的原料信息。</div>');const comps=row()._components||[{type:'动态信息块1',title:'原料来源'},{type:'温度',title:'食材存放'},{type:'资质报告',title:'检验凭证'}];return panel('消费者页面预览',`<div class="mobile-preview"><div class="phone"><div class="phone-header">${esc(row()['菜品名称']||dishNames[0])}</div>${consumerReportComponentsHTML(comps)}<p class="muted" style="text-align:center;font-size:11px">演示公开信息</p></div></div>`)+panel('熔断情况',tableHTML(page(),[{'组件名称':'配送温度','熔断字段':'记录温度','熔断条件':'有效数据行不足','熔断动作':'隐藏组件','实际值':'暂无已接入数据','配置版本':'V1.0'}],['组件名称','熔断字段','熔断条件','熔断动作','实际值','配置版本'].map(name=>({name}))))}
 function openOverlay(title,body,footer='',type='dialog',task='',meta={}){state.overlay={title,body,footer,type,task,...meta};renderOverlay()}
-function renderOverlay(){const o=state.overlay;if(!o)return;let body=o.task==='report-materials'?reportConstituentsHTML(o):o.task==='trace-definition'?traceDefinitionHTML(o):o.task==='material-batch'?materialBatchHTML(o):o.task==='report-qualifications'?reportQualificationHTML():o.task==='detail'?generalDetail(page(),row()):o.task==='warehouse-storage'?warehouseStorageHTML():o.task==='report-child'?reportChildOverlayHTML(o):o.task==='template-coverage'?templateCoverageHTML(o):o.task==='template-associations'?templateAssociationModalHTML(o):o.task==='template-link-import'?templateImportModalHTML(o):o.task==='template-table-structure'?templateStructureModalHTML(o):o.body;const parent=o.returnOverlay;const behind=parent?overlayMarkup(parent,parent.task==='detail'?generalDetail(page(),row()):parent.task==='material-batch'?materialBatchHTML(parent):parent.body,true):'';$('#overlay-root').innerHTML=reportDisplayHTML(behind+overlayMarkup(o,body));applyDisplayTerms($('#overlay-root'));$$('[data-indeterminate]', $('#overlay-root')).forEach(el=>el.indeterminate=true);labelControls()}
+function renderOverlay(){const o=state.overlay;if(!o)return;let body=o.task==='report-materials'?reportConstituentsHTML(o):o.task==='trace-definition'?traceDefinitionHTML(o):o.task==='material-batch'?materialBatchHTML(o):o.task==='report-qualifications'?reportQualificationHTML():o.task==='detail'?generalDetail(page(),row()):o.task==='production-inputs'?productionInputOverlayHTML(o):o.task==='warehouse-storage'?warehouseStorageHTML():o.task==='report-child'?reportChildOverlayHTML(o):o.task==='template-coverage'?templateCoverageHTML(o):o.task==='template-associations'?templateAssociationModalHTML(o):o.task==='template-link-import'?templateImportModalHTML(o):o.task==='template-table-structure'?templateStructureModalHTML(o):o.body;const parent=o.returnOverlay;const behind=parent?overlayMarkup(parent,parent.task==='detail'?generalDetail(page(),row()):parent.task==='material-batch'?materialBatchHTML(parent):parent.body,true):'';$('#overlay-root').innerHTML=reportDisplayHTML(behind+overlayMarkup(o,body));applyDisplayTerms($('#overlay-root'));$$('[data-indeterminate]', $('#overlay-root')).forEach(el=>el.indeterminate=true);labelControls()}
 
 function closeOverlay(){const o=state.overlay;if(o?.previewURL)URL.revokeObjectURL(o.previewURL);if(o?.returnOverlay){state.overlay=o.returnOverlay;renderOverlay();if(o.returnCardIndex!=null)$('[data-act=trace-card-view][data-num="'+o.returnCardIndex+'"]')?.focus();return}state.overlay=null;$('#overlay-root').innerHTML=''}
+function openProductionInputs(index){
+ const record=row(),process=productionOrderProcessData(record).processes[index];
+ if(!process)return;
+ openOverlay('投料明细','',btn('关闭','close-overlay','plain'),'dialog report-record-dialog','production-inputs',
+  {process,index,returnOverlay:state.overlay});
+}
+function productionInputOverlayHTML(overlay){
+ const {process,index}=overlay;
+ const table=productionOrderReportTables.find(table=>table.id==='stb_materialInput');
+ const fields=reportVisibleFields(table);
+ const tab={name:table.name,fields,searchFields:['物料编码','物料名称'],searchPlaceholder:'原料编码 / 原料名称',
+  records:'production-inputs-'+state.index+'-'+index};
+ const reference=[process.processName,process.processCode,process.inputs[0]?.processNo].find(v=>v&&v!=='—')||'—';
+ return `<p class="report-context">生产订单号 ${esc(process.productionOrderNo)} · 工序 ${esc(reference)}</p>`+
+  subtableHTML(tab,productionOrderFieldRows(fields,process.inputs));
+}
 function detailOverlay(index,tab=0){state.index=index;state.tab=tab;state.detailTables.clear();openOverlay(page().name+'详情','',page().id==='complaint'?btn('关闭','close-overlay','plain'):page().kind==='editable'?btn('编辑','overlay-edit','primary')+btn('关闭','close-overlay','plain'):'','drawer','detail')}
 function quickTable(title,fields,rows,task=''){openOverlay(title,tableHTML(page(),rows,fields.map(name=>({name}))),btn('关闭','close-overlay','plain'),'drawer',task)}
 function attach(name='附件'){openOverlay('附件预览',`<div class="attachment-preview">${icon('file')}<h3>${esc(name)}</h3><p>原型演示预览</p><p>源附件尚未接入。选择本地文件后可预览实际内容。</p><input id="preview-upload" type="file" accept=".pdf,image/*,.txt"></div>`,btn('关闭','close-overlay','plain'))}
@@ -1899,6 +1925,7 @@ document.addEventListener('click',e=>{
  if(act==='material-batch-review'){reviewMaterialBatch();return}
  if(act==='material-batch-confirm'){confirmMaterialBatch();return}
  if(act==='route-play'||act==='route-restart'){controlDeliveryRoute(el,act);return}
+ if(act==='production-inputs'&&p.id==='production'){e.preventDefault();openProductionInputs(num);return}
  if(act==='report-related'){e.preventDefault();openReportRelated(el);return}
  if(act==='report-related-back'){state.overlay=state.reportModalStack.pop();renderOverlay();return}
  if(act==='report-qualifications'){e.preventDefault();openOverlay('供应商资质','',btn('关闭','close-overlay','plain'),'dialog report-record-dialog','report-qualifications');return}

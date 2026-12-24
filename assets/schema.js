@@ -3940,7 +3940,7 @@ window.PAGES = [
       },
       {
         "name": "原料验收标准",
-        "mode": "info",
+        "mode": "material-acceptance-standard",
         "fields": [
           {
             "name": "验收标准编号"
@@ -3949,22 +3949,9 @@ window.PAGES = [
             "name": "标准版本"
           },
           {
-            "name": "感官要求"
-          },
-          {
-            "name": "包装要求"
-          },
-          {
-            "name": "验收温度要求"
-          },
-          {
-            "name": "随货资料要求"
-          },
-          {
             "name": "标准说明"
           }
-        ],
-        "note": "示例字段，待确认正式验收标准"
+        ]
       }
     ],
     "actions": [
@@ -4285,9 +4272,6 @@ window.PAGES = [
           },
           {
             "name": "门店名称"
-          },
-          {
-            "name": "可售状态"
           }
         ],
         "note": ""
@@ -6201,146 +6185,39 @@ window.PAGES = [
     ],
     "tabs": [
       {
-        "name": "投料明细",
+        "name": "生产工序",
         "mode": "table",
+        "reportTable": "stb_productionProcess",
+        "search": false,
+        "fields": [],
+        "emptyNote": "样例未提供可关联的工序记录。"
+      },
+      {
+        "name": "投料汇总",
+        "mode": "table",
+        "reportTable": "stb_materialInputSummary",
         "searchFields": [
           "物料编码",
           "物料名称"
         ],
         "searchPlaceholder": "原料编码 / 原料名称",
-        "fields": [
-          {
-            "name": "生产订单号"
-          },
-          {
-            "name": "物料编码"
-          },
-          {
-            "name": "物料名称"
-          },
-          {
-            "name": "计划量"
-          },
-          {
-            "name": "报工量汇总"
-          },
-          {
-            "name": "原料批次"
-          },
-          {
-            "name": "单位名称"
-          },
-          {
-            "name": "单位编码"
-          },
-          {
-            "name": "供应商名称"
-          },
-          {
-            "name": "生产商名称"
-          },
-          {
-            "name": "工单流水号"
-          },
-          {
-            "name": "工序号"
-          },
-          {
-            "name": "创建时间"
-          },
-          {
-            "name": "更新时间"
-          }
-        ],
-        "emptyNote": "样例未提供可关联的记录。"
+        "fields": [],
+        "emptyNote": "样例未提供可关联的投料记录。"
       },
       {
         "name": "成品检测",
         "mode": "table",
+        "reportTable": "ftb_productionInspection",
+        "literalLabel": true,
         "search": false,
-        "fields": [
-          {
-            "name": "来源生产订单号"
-          },
-          {
-            "name": "检验申请单号"
-          },
-          {
-            "name": "业务类型"
-          },
-          {
-            "name": "检验结论"
-          },
-          {
-            "name": "检验时间"
-          },
-          {
-            "name": "批号"
-          },
-          {
-            "name": "物料编码"
-          },
-          {
-            "name": "物料名称"
-          },
-          {
-            "name": "序号"
-          },
-          {
-            "name": "检测项目"
-          },
-          {
-            "name": "检测分项"
-          },
-          {
-            "name": "计量单位"
-          },
-          {
-            "name": "报出值"
-          },
-          {
-            "name": "合格范围"
-          },
-          {
-            "name": "结论"
-          },
-          {
-            "name": "附件"
-          },
-          {
-            "name": "检测时间"
-          }
-        ],
+        "fields": [],
         "note": "按同一成品编码与批次核对检测记录，保留来源生产订单号。"
-      },
-      {
-        "name": "工序报告",
-        "mode": "table",
-        "search": false,
-        "fields": [
-          {
-            "name": "生产订单号"
-          },
-          {
-            "name": "工序"
-          },
-          {
-            "name": "工序报告"
-          },
-          {
-            "name": "更新时间"
-          },
-          {
-            "name": "附件地址"
-          }
-        ],
-        "emptyNote": "样例未提供可关联的记录。"
       }
     ],
     "actions": [
       {
         "name": "查看",
-        "description": "展开抽屉，查看生产订单基本信息、投料明细和工序报告。",
+        "description": "展开抽屉，查看生产订单基本信息、生产工序、投料汇总和成品检测。工序下可查看对应投料明细。",
         "note": "按照物料编码进行排序，物料编码一致按照报工明细由大到小倒序"
       }
     ],
