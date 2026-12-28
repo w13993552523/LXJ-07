@@ -3,15 +3,8 @@
 const warehouseMappingId='warehouse-area-mapping';
 const warehouseMappingAreaFields=['关联WMS区域','关联WMS区域名称'];
 const sapWarehouses=new Map([
- ['3000',{
-  name:'肥西老母鸡食品有限公司',
-  // 3001 appears in the warehouse storage workbook as the SAP example for 3000.
-  locations:new Map([['3001','保鲜库'],['D301','原料冷冻库（演示）']])
- }],
- ['39HF',{
-  name:'供应链合肥仓',
-  locations:new Map([['DH01','冷冻库（演示）'],['DH02','冷藏库（演示）']])
- }]
+ ['3000',{name:'肥西老母鸡食品有限公司'}],
+ ['39HF',{name:'供应链合肥仓'}]
 ]);
 const wmsAreas=new Map([
  ['E区原料3号冷库','E区原料3号冷库'],
@@ -35,15 +28,12 @@ function warehouseWmsValues(areaCodes){
  };
 }
 
-function warehouseAssociationValues(areaCodes,sapCode,locationCode=''){
+function warehouseAssociationValues(areaCodes,sapCode){
  const warehouse=sapWarehouses.get(sapCode);
- const locationName=warehouse?.locations.get(locationCode);
  return {
   ...warehouseWmsValues(areaCodes),
   'SAP仓库编码':sapCode,
-  'SAP仓库名称':warehouse?.name||'',
-  '库存地点编码':locationName?locationCode:'',
-  '库存地点名称':locationName||''
+  'SAP仓库名称':warehouse?.name||''
  };
 }
 
@@ -94,19 +84,10 @@ function warehouseMappingAreaMatches(record,filters){
   (!code||areaCode===code)&&(!name||matchesDisplayText(record['关联WMS区域名称']?.[index],name)));
 }
 
-function warehouseLocationOptions(warehouse,selectedCode=''){
- const locations=[...(warehouse?.locations||[])];
- const placeholder=warehouse?(locations.length?'请选择':'暂无库存地点'):'请先选择SAP仓库';
- return `<option value="">${placeholder}</option>`+locations.map(([code,name])=>
-  `<option value="${esc(code)}" ${code===selectedCode?'selected':''}>${esc(name)}</option>`).join('');
-}
-
 function openWarehouseMappingEditor(record){
  const areaCodes=record?.['关联WMS区域']||[];
  const areaNames=record?.['关联WMS区域名称']||[];
  const sapCode=record?.['SAP仓库编码']||'';
- const warehouse=sapWarehouses.get(sapCode);
- const locationCode=record?.['库存地点编码']||'';
  const body=`<form id="warehouse-mapping-editor" class="form-grid">
   <div class="field"><label><span class="required">*</span>节点名称</label>
    <input name="节点名称" value="${esc(record?.['节点名称'])}" required></div>
@@ -130,12 +111,6 @@ function openWarehouseMappingEditor(record){
     `<option value="${esc(code)}" ${code===sapCode?'selected':''}>${esc(name)}</option>`).join('')}</select></div>
   <div class="field"><label>SAP仓库编码</label>
    <input id="warehouse-sap-code" value="${esc(sapCode)}" placeholder="选择仓库名称后自动带出" readonly></div>
-  <div class="field"><label>库存地点名称</label>
-   <select name="sapLocation" ${warehouse?.locations.size?'':'disabled'}>
-    ${warehouseLocationOptions(warehouse,locationCode)}</select></div>
-  <div class="field"><label>库存地点编码</label>
-   <input id="warehouse-location-code" value="${esc(warehouse?.locations.has(locationCode)?locationCode:'')}"
-    placeholder="选择库存地点名称后自动带出" readonly></div>
  </form>`;
  const footer='<button type="submit" form="warehouse-mapping-editor" class="primary">保存</button>'+btn('取消','close-overlay','plain');
  openOverlay((record?'修改':'新增')+'仓库库区映射',body,footer,'dialog','warehouse-mapping-edit',{recordKey:record?._key});
@@ -143,17 +118,11 @@ function openWarehouseMappingEditor(record){
 
 function updateWarehouseMappingFields(control){
  const form=control.form;
- const {sapWarehouse,sapLocation}=form.elements;
- if(control===sapWarehouse){
-  const warehouse=sapWarehouses.get(sapWarehouse.value);
-  sapLocation.innerHTML=warehouseLocationOptions(warehouse);
-  sapLocation.disabled=!warehouse?.locations.size;
- }
+ const {sapWarehouse}=form.elements;
  const areaCodes=new FormData(form).getAll('wmsArea');
  $('#warehouse-wms-code',form).value=areaCodes.join('、');
  $('#warehouse-area-selection',form).textContent=areaCodes.map(code=>wmsAreas.get(code)).join('、')||'请选择（可多选）';
  $('#warehouse-sap-code',form).value=sapWarehouse.value;
- $('#warehouse-location-code',form).value=sapLocation.value;
 }
 
 function saveWarehouseMapping(form){
@@ -169,17 +138,31 @@ function saveWarehouseMapping(form){
  }
  const areaCodes=[...new Set(values.getAll('wmsArea'))].filter(code=>wmsAreas.has(code));
  const selectedSap=values.get('sapWarehouse');
- const selectedLocation=values.get('sapLocation');
  const timestamp=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'});
  const next={
   _key:previous?._key??('warehouse-mapping-'+crypto.randomUUID()),
   '节点名称':nodeName,'节点编号':nodeCode,
   ...warehouseAssociationValues(
-   areaCodes,sapWarehouses.has(selectedSap)?selectedSap:'',selectedLocation
+   areaCodes,sapWarehouses.has(selectedSap)?selectedSap:''
   ),
   '创建时间':previous?.['创建时间']??timestamp,'更新时间':timestamp
  };
  commitWarehouseMappings([next,...rows.filter(record=>record!==previous)],'仓库库区映射已保存');
+}
+
+function openWarehouseMappingTemperature(record){
+ if(!record)return;
+ openOverlay('查看温度','',btn('关闭','close-overlay','plain'),'drawer','warehouse-mapping-temperature',
+  {recordKey:record._key});
+}
+
+function warehouseMappingTemperatureHTML(overlay){
+ const record=records(page()).find(item=>item._key===overlay.recordKey);
+ if(!record)return '<div class="empty">节点记录已不存在</div>';
+ const context=['节点名称','节点编号','关联WMS区域名称','SAP仓库名称'].map(name=>({name}));
+ const tab=page().tabs[0];
+ return panel('节点信息',infoHTML(context,record))+
+  panel(tab.name,subtableHTML({...tab,records:'warehouse-node-temperature-'+record._key}));
 }
 
 function confirmWarehouseMappingDelete(record){
