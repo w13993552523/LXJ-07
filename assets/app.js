@@ -300,6 +300,10 @@ function valueCell(name,v,p,i){
  if(p.id==='event'&&name==='报单状态')return status(v,{'已提交':'warning','已撤回':'info','已作废':'info','已驳回':'danger'}[v]);
  if(p.id==='knowledge'&&name==='文件格式')return `<span class="knowledge-format">${esc(v)}</span>`;
  if(p.id==='reverse'&&name==='关联原料'&&v!=='—')return `<a class="text" href="#report-materials" data-act="report-materials" data-index="${i}"><span class="truncate" title="${esc(v)}">${esc(v)}</span></a>`;
+ if(p.id==='reverse'&&name==='原料溯源报告'){
+  const count=reportConstituentRows(p,row()).length;
+  return count?`<a class="text report-material-description" href="#report-materials" data-act="report-materials" data-name="原料溯源报告">查看 ${count} 份报告</a>`:'—';
+ }
  if(name==='构成原料说明'&&['reverse','public-report'].includes(p.id))return `<a class="text report-material-description" href="#report-materials" data-act="report-materials">查看 ${reportConstituentRows(p,row()).length} 条原料记录</a>`;
  if(p.id==='overview'&&['正向溯源开始环节','逆向溯源开始环节','非必要溯源环节'].includes(name))return traceDefinitionCell(records(p)[i],name,i);
  if(p.id==='user'&&name==='角色')return esc(userRoleLabels(records(p)[i]||{}).join('、'));
@@ -492,7 +496,12 @@ function subRows(t,r=row()){
   }
   return rows;
  }
- return Array.from({length:13},(_,i)=>{let r={};t.fields.forEach(f=>r[f.name]=sample(f.name,i,page()));return r})}
+ return Array.from({length:13},(_,i)=>{
+  const values={};
+  t.fields.forEach(f=>values[f.name]=sample(f.name,i,page()));
+  if(page().id===warehouseMappingId&&t.timeRange)values['IOT设备编码']='IOT-DEMO-'+r['节点编号']+'-01';
+  return values;
+ })}
 const hourInMs=60*60*1000;
 function localTemperatureTime(timestamp){
  return new Date(timestamp).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'});
@@ -1661,7 +1670,7 @@ function componentSettingsHTML(){const c=state.components[state.componentIndex];
 }
 function consumerReportHTML(){if(row()['报告状态']==='已关闭')return panel('消费者展示状态','<div class="empty">此溯源报告已关闭，消费者不可查看。</div>');if(!consumerVisibleMaterials().length)return panel('消费者展示状态','<div class="empty">当前菜品暂无可向消费者展示的原料信息。</div>');const comps=row()._components||[{type:'动态信息块1',title:'原料来源'},{type:'温度',title:'食材存放'},{type:'资质报告',title:'检验凭证'}];return panel('消费者页面预览',`<div class="mobile-preview"><div class="phone"><div class="phone-header">${esc(row()['菜品名称']||dishNames[0])}</div>${consumerReportComponentsHTML(comps)}<p class="muted" style="text-align:center;font-size:11px">演示公开信息</p></div></div>`)+panel('熔断情况',tableHTML(page(),[{'组件名称':'配送温度','熔断字段':'记录温度','熔断条件':'有效数据行不足','熔断动作':'隐藏组件','实际值':'暂无已接入数据','配置版本':'V1.0'}],['组件名称','熔断字段','熔断条件','熔断动作','实际值','配置版本'].map(name=>({name}))))}
 function openOverlay(title,body,footer='',type='dialog',task='',meta={}){state.overlay={title,body,footer,type,task,...meta};renderOverlay()}
-function renderOverlay(){const o=state.overlay;if(!o)return;let body=o.task==='report-materials'?reportConstituentsHTML(o):o.task==='trace-definition'?traceDefinitionHTML(o):o.task==='material-batch'?materialBatchHTML(o):o.task==='report-qualifications'?reportQualificationHTML():o.task==='detail'?generalDetail(page(),row()):o.task==='production-inputs'?productionInputOverlayHTML(o):o.task==='warehouse-storage'?warehouseStorageHTML():o.task==='report-child'?reportChildOverlayHTML(o):o.task==='template-coverage'?templateCoverageHTML(o):o.task==='template-associations'?templateAssociationModalHTML(o):o.task==='template-link-import'?templateImportModalHTML(o):o.task==='template-table-structure'?templateStructureModalHTML(o):o.body;const parent=o.returnOverlay;const behind=parent?overlayMarkup(parent,parent.task==='detail'?generalDetail(page(),row()):parent.task==='material-batch'?materialBatchHTML(parent):parent.body,true):'';$('#overlay-root').innerHTML=reportDisplayHTML(behind+overlayMarkup(o,body));applyDisplayTerms($('#overlay-root'));$$('[data-indeterminate]', $('#overlay-root')).forEach(el=>el.indeterminate=true);labelControls()}
+function renderOverlay(){const o=state.overlay;if(!o)return;let body=o.task==='report-materials'?reportConstituentsHTML(o):o.task==='trace-definition'?traceDefinitionHTML(o):o.task==='material-batch'?materialBatchHTML(o):o.task==='report-qualifications'?reportQualificationHTML():o.task==='detail'?generalDetail(page(),row()):o.task==='production-inputs'?productionInputOverlayHTML(o):o.task==='warehouse-storage'?warehouseStorageHTML():o.task==='warehouse-mapping-temperature'?warehouseMappingTemperatureHTML(o):o.task==='report-child'?reportChildOverlayHTML(o):o.task==='template-coverage'?templateCoverageHTML(o):o.task==='template-associations'?templateAssociationModalHTML(o):o.task==='template-link-import'?templateImportModalHTML(o):o.task==='template-table-structure'?templateStructureModalHTML(o):o.body;const parent=o.returnOverlay;const behind=parent?overlayMarkup(parent,parent.task==='detail'?generalDetail(page(),row()):parent.task==='material-batch'?materialBatchHTML(parent):parent.body,true):'';$('#overlay-root').innerHTML=reportDisplayHTML(behind+overlayMarkup(o,body));applyDisplayTerms($('#overlay-root'));$$('[data-indeterminate]', $('#overlay-root')).forEach(el=>el.indeterminate=true);labelControls()}
 
 function closeOverlay(){const o=state.overlay;if(o?.previewURL)URL.revokeObjectURL(o.previewURL);if(o?.returnOverlay){state.overlay=o.returnOverlay;renderOverlay();if(o.returnCardIndex!=null)$('[data-act=trace-card-view][data-num="'+o.returnCardIndex+'"]')?.focus();return}state.overlay=null;$('#overlay-root').innerHTML=''}
 function openProductionInputs(index){
@@ -1828,6 +1837,7 @@ document.addEventListener('change',e=>{
 function rowAction(label,index){const p=page();state.index=index;state.tab=0;state.detailTables.clear();
  if(p.id===warehouseMappingId){
   const record=records(p)[index];
+  if(label==='查看温度')openWarehouseMappingTemperature(record);
   if(label==='修改'&&record)openWarehouseMappingEditor(record);
   if(label==='删除')confirmWarehouseMappingDelete(record);
   return;
@@ -1912,9 +1922,9 @@ document.addEventListener('click',e=>{
   trigger.focus();
   return;
  }
- if(act==='report-materials'){e.preventDefault();if(el.dataset.index!=null)state.index=Number(el.dataset.index);openReportConstituents();return}
+ if(act==='report-materials'){e.preventDefault();if(el.dataset.index!=null)state.index=Number(el.dataset.index);openReportConstituents(el.dataset.name);return}
  if(act==='constituents-search'||act==='constituents-reset'){const o=state.overlay;if(o?.task!=='report-materials')return;o.query=act==='constituents-reset'?'':$('#constituents-query').value.trim();o.pageNo=1;renderDetailTable(el);return}
- if(act==='constituents-export'){const o=state.overlay,rows=filteredConstituents(o),headers=reportConstituentFields();if(!rows.length){toast('暂无可导出的数据');return}download(reportCSV({headers,rows:rows.map(r=>headers.map(f=>r[f]))}),'构成原料说明.csv');return}
+ if(act==='constituents-export'){const o=state.overlay,rows=filteredConstituents(o),headers=reportConstituentFields();if(!rows.length){toast('暂无可导出的数据');return}download(reportCSV({headers,rows:rows.map(r=>headers.map(f=>r[f]))}),o.title+'.csv');return}
  if(act==='trace-definition-open'){return}
  if(act==='trace-definition-save'){return}
 
@@ -2578,7 +2588,7 @@ function reportConstituentRows(p,r,linkedDish=p.id==='public-report'?consumerLin
   return {'原料编码':ctx.materialCode,'原料名称':ctx.materialName,'原料批次号':ctx.batchCode,'实收数量':source['实收数量']??ctx.quantity,'原料供应商':supplier,'供应商编码':ctx.supplierCode,'门店收货时间':ctx.receiptTime,'关联原料溯源报告':source['溯源报告编码'],_sourceKey:source._key,_index:all.indexOf(source)};
  });
 }
-function openReportConstituents(){openOverlay('构成原料说明','',btn('关闭','close-overlay','plain'),'dialog report-record-dialog','report-materials',{rows:reportConstituentRows(page(),row()),query:'',pageNo:1,size:10})}
+function openReportConstituents(title='构成原料说明'){openOverlay(title,'',btn('关闭','close-overlay','plain'),'dialog report-record-dialog','report-materials',{rows:reportConstituentRows(page(),row()),query:'',pageNo:1,size:10})}
 function filteredConstituents(o){return o.rows.filter(r=>!o.query||reportConstituentFields().some(f=>matchesDisplayText(r[f],o.query)))}
 function reportConstituentsHTML(o){
  const all=filteredConstituents(o),rows=pageRows(all,o),fields=reportConstituentFields();
@@ -2742,7 +2752,7 @@ function normalizeDishReport(r,i){
  r['关联原料']=r._key===maodouDishReportKey&&sources.length
   ?sources.map(source=>source['原料编码']+' '+source['原料名称']).join('、')
   :reportListValues(sources,'原料名称');
- r['关联原料溯源报告']=r['关联原料溯源报告编码']=reportListValues(sources,'溯源报告编码');
+ r['原料溯源报告']=r['关联原料溯源报告']=r['关联原料溯源报告编码']=reportListValues(sources,'溯源报告编码');
 }
 
 function reportListValues(rows,field){

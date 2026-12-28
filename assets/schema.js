@@ -486,11 +486,6 @@ window.PAGES = [
         "note": ""
       },
       {
-        "name": "关联菜品",
-        "description": "#菜品名称-#菜品编码",
-        "note": "可能多个，逗号隔开"
-      },
-      {
         "name": "报告生成时间",
         "description": "yyyy-mm-dd hh:mm:ss",
         "note": ""
@@ -501,10 +496,9 @@ window.PAGES = [
         "note": "可能多个，逗号隔开"
       },
       {
-        "name": "菜品模板编码"
-      },
-      {
-        "name": "原料模板编码"
+        "name": "原料溯源报告",
+        "description": "关联当前菜品报告的原料逆向溯源报告",
+        "note": "可能多个，点击查看"
       },
       {
         "name": "供应商模板编码"
@@ -514,9 +508,6 @@ window.PAGES = [
       },
       {
         "name": "生产日期"
-      },
-      {
-        "name": "模板版本号"
       }
     ]
   },
@@ -5363,58 +5354,24 @@ window.PAGES = [
         "name": "库存地点状态",
         "description": "源数据状态",
         "note": "启用、禁用"
-      },
-      {
-        "name": "操作",
-        "description": "当前可查库区、库存地点数量",
-        "note": "可点击查看明细"
       }
     ],
-    "tabs": [
-      {
-        "name": "库存地点温度",
-        "mode": "table",
-        "timeRange": {
-          "field": "采集时间",
-          "maxHours": 24
-        },
-        "fields": [
-          {
-            "name": "IOT设备编码"
-          },
-          {
-            "name": "采集时间"
-          },
-          {
-            "name": "温度"
-          }
-        ],
-        "note": "未部署测温设备的库存地点显示暂无温度记录。"
-      }
-    ],
-    "actions": [
-      {
-        "name": "详情",
-        "description": "打开页面，查看库存地点温度记录，显示IOT设备编码、采集时间、温度",
-        "note": "源信息只读"
-      }
-    ],
+    "tabs": [],
+    "actions": [],
     "form": [],
-    "rules": [
-      "IOT数据和库存地点进行匹配，在库存地点中显示温度记录，部分仓库库存地点没有温度属于正常情况"
-    ],
+    "rules": [],
     "description": "展示仓库及库存地点基础信息，为收货、出库、仓储温度和跨仓调拨提供统一定位依据；支持查看仓库与所属组织、库区、库存地点的层级关系。",
-    "uiActions": [
-      "查看"
-    ],
-    "detailMode": "drawer"
+    "uiActions": [],
+    "listOnly": true,
+    "linkFirstColumn": false,
+    "showActionColumn": false
   },
   {
     "id": "warehouse-area-mapping",
     "group": "仓储管理",
     "name": "仓库库区映射",
     "kind": "editable",
-    "description": "按节点名称和节点编号维护 WMS 区域、SAP 仓库及库存地点的对应关系。",
+    "description": "按节点名称和节点编号维护 WMS 区域与 SAP 仓库的对应关系，并查看对应节点温度。",
     "listOnly": true,
     "linkFirstColumn": false,
     "filters": [
@@ -5432,17 +5389,36 @@ window.PAGES = [
       {"name": "关联WMS区域名称"},
       {"name": "SAP仓库编码"},
       {"name": "SAP仓库名称"},
-      {"name": "库存地点编码"},
-      {"name": "库存地点名称"},
       {"name": "创建时间"},
       {"name": "更新时间"},
       {"name": "操作"}
     ],
-    "tabs": [],
+    "tabs": [
+      {
+        "name": "温度信息",
+        "mode": "table",
+        "timeRange": {
+          "field": "采集时间",
+          "maxHours": 24
+        },
+        "fields": [
+          {
+            "name": "IOT设备编码"
+          },
+          {
+            "name": "采集时间"
+          },
+          {
+            "name": "温度"
+          }
+        ],
+        "note": "没有温度记录的节点显示暂无数据。"
+      }
+    ],
     "actions": [],
     "form": [],
     "rules": [],
-    "uiActions": ["修改", "删除"]
+    "uiActions": ["查看温度", "修改", "删除"]
   },
   {
     "id": "warehouse-in",
@@ -6927,10 +6903,10 @@ window.PAGES = [
         "name": "门店售卖菜单",
         "mode": "table",
         "searchFields": [
-          "菜品编码",
-          "菜品名称"
+          "菜品名称",
+          "菜品编码"
         ],
-        "searchPlaceholder": "菜品编码 / 菜品名称",
+        "searchPlaceholder": "菜品名称 / 菜品编码",
         "fields": [
           {
             "name": "菜品ID",
