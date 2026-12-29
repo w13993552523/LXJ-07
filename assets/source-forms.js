@@ -18,6 +18,37 @@ const returnStatuses={
 };
 const includedReturnStatuses=new Set(['5','6','7','8','15']);
 
+const storeLogStatuses={0:'未完成',1:'已完成',2:'逾期补交',3:'已休息'};
+
+function storeWorkLogUsesDemo(record){
+ return !record._sourceDetailRefs?.['门店工作日志']&&!Array.isArray(record._sourceTabs?.['门店工作日志']);
+}
+
+function storeWorkLogRows(record){
+ if(!storeWorkLogUsesDemo(record))return sourceDetailRows(record,'门店工作日志');
+ const code=record['门店编码'];
+ return Array.from({length:13},(_,i)=>{
+  const date='2026-12-'+String(29-i).padStart(2,'0');
+  return {'日志状态':String(i%4),'创建时间':date+' 08:00:00',ID:'LOG-DEMO-'+code+'-'+(i+1),
+   '值班人员工ID':'EMP-DEMO-'+code+'-'+(i%3+1),'排班日期':date,'班次ID':'SHIFT-'+(i%3+1),
+   '门店编码':code,'门店类型':record['门店类型']??record['经营类型']??'—',
+   '更新时间':date+' 18:00:00','操作人名称':sample('操作人名称',i,page())};
+ });
+}
+
+function returnDetailRows(record,rows){
+ const demoIndex=/^return-demo-(\d+)$/.exec(record._key)?.[1];
+ return rows.map((line,i)=>{
+  const demo=demoIndex!=null;
+  const value=(keys)=>keys.map(key=>sourceValue(line[key])).find(v=>v!=='—')??(demo?sample(keys[0],Number(demoIndex)+i,page()):'—');
+  return {...line,
+   '原料编码':value(['原料编码','物料编码']),
+   '原料名称':value(['原料名称','物料名称']),
+   '原料批次':value(['原料批次','原料批次号','物料批次','批次号','批次'])};
+ });
+}
+
+
 function returnStatusCode(value) {
  const text=String(value??'').trim();
  if(Object.hasOwn(returnStatuses,text))return text;
@@ -136,6 +167,10 @@ function nameFromBusinessCode(kind, code, demo) {
 
 function businessFieldValue(p, fields, record, label) {
  const existing=sourceValue(record[label]);
+ if(p.id==='store'&&label==='日志状态'){
+  const code=existing==='—'?'0':String(existing);
+  return Object.hasOwn(storeLogStatuses,code)?`${code} · ${storeLogStatuses[code]}`:existing;
+ }
  if(p.id==='return'){
   if(label==='guid'&&existing==='—')return sourceValue(record['记录标识']);
   if(label==='发货仓'&&existing==='—')return sourceValue(record['发货仓编码']);

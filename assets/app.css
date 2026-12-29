@@ -263,3 +263,13 @@ div.consumer-dish-image{display:flex;align-items:center;justify-content:center;g
 @media(max-width:1200px){.consumer-config-layout{grid-template-columns:minmax(155px,.71fr) minmax(236px,1fr) minmax(233px,1.1fr);gap:10px}}
 @media(max-width:1000px){.consumer-config-layout{grid-template-columns:minmax(145px,.65fr) minmax(230px,1fr)}.consumer-config-layout .consumer-properties{grid-column:1/-1}}
 @media(max-width:800px){.consumer-config-layout{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Keep the overview toggle beneath the expanded fields. */
+.report-summary-toggle-bottom[open]{display:flex;flex-direction:column}
+.report-summary-toggle-bottom[open]>summary{order:1}
+.report-summary-toggle-bottom[open]::details-content{order:0}
+.report-summary-toggle-bottom .summary-collapse-label,.report-summary-toggle-bottom[open] .summary-expand-label{display:none}
+.report-summary-toggle-bottom[open] .summary-collapse-label{display:inline}
+.batch-attachment-preview{text-align:center;padding:12px}
+.batch-attachment-preview img{max-width:100%;max-height:64vh;object-fit:contain;border:1px solid var(--line);border-radius:4px}

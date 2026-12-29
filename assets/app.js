@@ -300,10 +300,6 @@ function valueCell(name,v,p,i){
  if(p.id==='event'&&name==='报单状态')return status(v,{'已提交':'warning','已撤回':'info','已作废':'info','已驳回':'danger'}[v]);
  if(p.id==='knowledge'&&name==='文件格式')return `<span class="knowledge-format">${esc(v)}</span>`;
  if(p.id==='reverse'&&name==='关联原料'&&v!=='—')return `<a class="text" href="#report-materials" data-act="report-materials" data-index="${i}"><span class="truncate" title="${esc(v)}">${esc(v)}</span></a>`;
- if(p.id==='reverse'&&name==='原料溯源报告'){
-  const count=reportConstituentRows(p,row()).length;
-  return count?`<a class="text report-material-description" href="#report-materials" data-act="report-materials" data-name="原料溯源报告">查看 ${count} 份报告</a>`:'—';
- }
  if(name==='构成原料说明'&&['reverse','public-report'].includes(p.id))return `<a class="text report-material-description" href="#report-materials" data-act="report-materials">查看 ${reportConstituentRows(p,row()).length} 条原料记录</a>`;
  if(p.id==='overview'&&['正向溯源开始环节','逆向溯源开始环节','非必要溯源环节'].includes(name))return traceDefinitionCell(records(p)[i],name,i);
  if(p.id==='user'&&name==='角色')return esc(userRoleLabels(records(p)[i]||{}).join('、'));
@@ -344,6 +340,7 @@ function tableHTML(p,rows,fields=p.columns,main=false){
  const all=main?dataStore[p.id]:null;
  const linkColumn=p.id==='public-report'?'消费者溯源报告编码':p.linkColumn||ff[0]?.name;
  const cell=(f,r,index)=>{
+  if(f.imagePreview)return `<a class="text" href="#attachment-preview" data-act="batch-attachment-preview" data-src="${esc(r[f.name]??'')}" data-name="${esc(r['文件名']??'批检附件')}">预览</a>`;
   if(p.id==='production'&&f.relatedTable==='stb_materialInput'){
    return `<a class="text" href="#production-inputs" data-act="production-inputs" data-num="${r._productionProcessIndex}">投料明细（${r[f.name]}）</a>`;
   }
@@ -489,8 +486,10 @@ function infoHTML(fields,r){return `<div class="info-grid">${fields.filter(f=>f.
 function panel(title,body,tools=''){return `<section class="panel"><div class="section-title">${esc(title)}${tools?`<span class="right">${tools}</span>`:''}</div>${body}</section>`}
 function subRows(t,r=row()){
  if(t.name==='巡检整改明细')return inspectionRectificationRows(t,r);
+ if(page().id==='store'&&t.name==='门店工作日志')return storeWorkLogRows(r);
  if(r?._sourceSample){
   const rows=sourceDetailRows(r,t.name);
+  if(page().id==='return'&&t.name==='退货明细')return returnDetailRows(r,rows);
   if(page().id==='delivery'&&t.name==='温度信息'){
    return rows.map(line=>({...line,'采集时间':[line['采集时间'],line['创建时间']].map(sourceValue).find(value=>value!=='—')??'—'}));
   }
@@ -590,7 +589,8 @@ function subtableHTML(t, sourceRows){
   if(t.searchFields)return t.searchFields.some(field=>matchesDisplayText(businessFieldValue(page(),t.fields,record,field),view.query));
   return matchesDisplayText(Object.values(record).join(' '),view.query);
  });
- const note=[demoTemperature?'温度记录为演示数据。':'',demoStoreMenu?'当前菜单为演示数据。':'',t.note||(!allRows.length?t.emptyNote:'')].filter(Boolean).join(' ');
+ const demoStoreLog=page().id==='store'&&t.name==='门店工作日志'&&storeWorkLogUsesDemo(current);
+ const note=[demoStoreLog?'门店工作日志为演示数据。':'',demoTemperature?'温度记录为演示数据。':'',demoStoreMenu?'当前菜单为演示数据。':'',t.note||(!allRows.length?t.emptyNote:'')].filter(Boolean).join(' ');
  const showDemoChart=!t.timeRange&&/温度/.test(t.name)&&sourceRows==null&&!current?._sourceRevision;
  return `${showDemoChart?chartHTML():''}${subtableFilterHTML(t,key,view)}
  ${tableHTML(page(),pageRows(rows,view),t.fields)}${pagination(rows.length,view,'subtable',key)}${note?`<p class="note">${esc(note)}</p>`:''}`;
@@ -1691,6 +1691,20 @@ function productionInputOverlayHTML(overlay){
 }
 function detailOverlay(index,tab=0){state.index=index;state.tab=tab;state.detailTables.clear();openOverlay(page().name+'详情','',page().id==='complaint'?btn('关闭','close-overlay','plain'):page().kind==='editable'?btn('编辑','overlay-edit','primary')+btn('关闭','close-overlay','plain'):'','drawer','detail')}
 function quickTable(title,fields,rows,task=''){openOverlay(title,tableHTML(page(),rows,fields.map(name=>({name}))),btn('关闭','close-overlay','plain'),'drawer',task)}
+function openBatchAttachmentPreview(link){
+ const address=String(link.dataset.src||'').trim();
+ const demo=!address||address==='—';
+ const url=demo?'assets/batch-attachment-demo.png':address;
+ const safe=/^(?:https?:\/\/|data:image\/|blob:)/i.test(url)||!/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+ const name=link.dataset.name==='—'||!link.dataset.name?'批检附件':link.dataset.name;
+ const body=safe?`<div class="batch-attachment-preview">${demo?'<p class="note">源附件地址尚未提供，以下为演示图片。</p>':''}<img data-batch-image src="${esc(url)}" alt="${esc(demo?'批检附件演示图片':name)}"><p data-batch-image-error class="empty" hidden>图片无法加载，请核对附件地址或访问权限。</p></div>`:'<div class="empty">附件地址无效，无法预览图片。</div>';
+ openOverlay('批检附件预览',body,btn('关闭','close-overlay','plain'),'dialog','',{returnOverlay:state.overlay});
+}
+document.addEventListener('error',event=>{
+ if(!event.target.matches?.('[data-batch-image]'))return;
+ event.target.hidden=true;
+ $('[data-batch-image-error]',event.target.parentElement).hidden=false;
+},true);
 function attach(name='附件'){openOverlay('附件预览',`<div class="attachment-preview">${icon('file')}<h3>${esc(name)}</h3><p>原型演示预览</p><p>源附件尚未接入。选择本地文件后可预览实际内容。</p><input id="preview-upload" type="file" accept=".pdf,image/*,.txt"></div>`,btn('关闭','close-overlay','plain'))}
 function editModal(p,isNew=false){state.editor={key:p.id+'-modal',isNew,values:isNew?{}:{...row()}};openOverlay((isNew?'新增':'编辑')+p.name,formHTML(p.form.length?p.form:p.columns.filter(f=>f.name!=='操作'),state.editor.values),btn('保存','save-modal','primary')+btn('取消','close-overlay','plain'),'dialog','edit')}
 function formValues(){const form=$('#editor-form');if(!form)return {};const out={};$$('[name]',form).forEach(el=>{if(el.matches('[data-user-role]')||el.type==='radio'&&!el.checked)return;out[el.name]=el.multiple?Array.from(el.selectedOptions).map(o=>o.value).join('，'):el.type==='checkbox'?el.checked:el.value});const dish=$('#consumer-dish',form);
@@ -1922,9 +1936,9 @@ document.addEventListener('click',e=>{
   trigger.focus();
   return;
  }
- if(act==='report-materials'){e.preventDefault();if(el.dataset.index!=null)state.index=Number(el.dataset.index);openReportConstituents(el.dataset.name);return}
+ if(act==='report-materials'){e.preventDefault();if(el.dataset.index!=null)state.index=Number(el.dataset.index);openReportConstituents();return}
  if(act==='constituents-search'||act==='constituents-reset'){const o=state.overlay;if(o?.task!=='report-materials')return;o.query=act==='constituents-reset'?'':$('#constituents-query').value.trim();o.pageNo=1;renderDetailTable(el);return}
- if(act==='constituents-export'){const o=state.overlay,rows=filteredConstituents(o),headers=reportConstituentFields();if(!rows.length){toast('暂无可导出的数据');return}download(reportCSV({headers,rows:rows.map(r=>headers.map(f=>r[f]))}),o.title+'.csv');return}
+ if(act==='constituents-export'){const o=state.overlay,rows=filteredConstituents(o),headers=reportConstituentFields();if(!rows.length){toast('暂无可导出的数据');return}download(reportCSV({headers,rows:rows.map(r=>headers.map(f=>r[f]))}),'构成原料说明.csv');return}
  if(act==='trace-definition-open'){return}
  if(act==='trace-definition-save'){return}
 
@@ -2010,6 +2024,7 @@ document.addEventListener('click',e=>{
  if(act==='overlay-edit'){closeOverlay();editModal(p);return}if(act==='save-modal'){const v=formValues();if(['role','user'].includes(p.id)&&!state.editor.isNew&&((v['状态']&&v['状态']!==row()['状态'])||(v['账号来源/状态']&&v['账号来源/状态']!==row()['账号来源/状态']))){rememberEditor();openOverlay('确认状态变更','<div class="field"><label>变更原因</label><textarea id="status-reason"></textarea></div>',btn('确认保存','status-save','primary')+btn('取消','close-overlay','plain'));return}saveEditor(p,false,true);return}
  if(act==='status-save'){const reason=$('#status-reason').value.trim();if(!reason){toast('请填写变更原因');return}state.editor.values['变更说明']=reason;saveEditor(p,false,true);return}
  if(act==='save-editor'||act==='publish-editor'){rememberEditor();saveEditor(p,act==='publish-editor');return}
+ if(act==='batch-attachment-preview'){e.preventDefault();openBatchAttachmentPreview(el);return}
  if(act==='attachment'){attach(el.dataset.name);return}if(act==='download'){if(p.kind==='knowledge'){openKnowledgeFile(row(),false);return}if(row()._file){downloadDataURL(row()._file.content,row()._file.name)}else toast('源附件尚未接入');return}
  if(act==='toggle-switch'){state.index=Number(el.dataset.index)||0;openOverlay('消费者溯源开关',`<p>确认${row()[el.dataset.field]==='禁用'?'启用':'停用'}“${esc(row()['菜品名称'])}”的消费者溯源？</p><p class="note">该操作影响消费者可见信息。</p>`,btn('确认','confirm-switch','primary')+btn('取消','close-overlay','plain'),'dialog','toggle',{field:el.dataset.field});return}
  if(act==='confirm-switch'){const f=state.overlay.field;row()[f]=row()[f]==='禁用'?'启用':'禁用';persist();closeOverlay();render();toast('溯源开关已更新');return}
@@ -2194,7 +2209,9 @@ function reportSummaryHTML(fields,r,title='报告概要',visibleCount=4){
   fields=fields.filter(f=>!hidden.has(f.name)&&f.name!=='构成原料说明');
   if(combined)fields.splice(Math.min(3,fields.length),0,{name:'构成原料说明'});
  }
- return `<section class="panel report-summary"><div class="section-title">${title}<span class="right muted">${fields.length} 项信息</span></div>${infoHTML(fields.slice(0,visibleCount),r)}<details><summary>展开完整概要</summary>${infoHTML(fields.slice(visibleCount),r)}</details></section>`;
+ const bottomToggle=title==='报告概要'&&['reverse','forward','material-reverse'].includes(page().id);
+ const toggleLabel=bottomToggle?'<span class="summary-expand-label">展开完整概要</span><span class="summary-collapse-label">收起完整概要</span>':'展开完整概要';
+ return `<section class="panel report-summary"><div class="section-title">${title}<span class="right muted">${fields.length} 项信息</span></div>${infoHTML(fields.slice(0,visibleCount),r)}<details${bottomToggle?' class="report-summary-toggle-bottom"':''}><summary>${toggleLabel}</summary>${infoHTML(fields.slice(visibleCount),r)}</details></section>`;
 }
 function kitchenWarehouseSource(materialIndex){
  const kitchen=REPORT_DETAIL_MODEL.links.find(link=>link.name==='央厨加工');
@@ -2588,7 +2605,7 @@ function reportConstituentRows(p,r,linkedDish=p.id==='public-report'?consumerLin
   return {'原料编码':ctx.materialCode,'原料名称':ctx.materialName,'原料批次号':ctx.batchCode,'实收数量':source['实收数量']??ctx.quantity,'原料供应商':supplier,'供应商编码':ctx.supplierCode,'门店收货时间':ctx.receiptTime,'关联原料溯源报告':source['溯源报告编码'],_sourceKey:source._key,_index:all.indexOf(source)};
  });
 }
-function openReportConstituents(title='构成原料说明'){openOverlay(title,'',btn('关闭','close-overlay','plain'),'dialog report-record-dialog','report-materials',{rows:reportConstituentRows(page(),row()),query:'',pageNo:1,size:10})}
+function openReportConstituents(){openOverlay('构成原料说明','',btn('关闭','close-overlay','plain'),'dialog report-record-dialog','report-materials',{rows:reportConstituentRows(page(),row()),query:'',pageNo:1,size:10})}
 function filteredConstituents(o){return o.rows.filter(r=>!o.query||reportConstituentFields().some(f=>matchesDisplayText(r[f],o.query)))}
 function reportConstituentsHTML(o){
  const all=filteredConstituents(o),rows=pageRows(all,o),fields=reportConstituentFields();
@@ -2752,7 +2769,7 @@ function normalizeDishReport(r,i){
  r['关联原料']=r._key===maodouDishReportKey&&sources.length
   ?sources.map(source=>source['原料编码']+' '+source['原料名称']).join('、')
   :reportListValues(sources,'原料名称');
- r['原料溯源报告']=r['关联原料溯源报告']=r['关联原料溯源报告编码']=reportListValues(sources,'溯源报告编码');
+ r['关联原料溯源报告']=r['关联原料溯源报告编码']=reportListValues(sources,'溯源报告编码');
 }
 
 function reportListValues(rows,field){
