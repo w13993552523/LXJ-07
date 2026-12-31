@@ -1811,12 +1811,6 @@ window.PAGES = [
     ],
     "columns": [
       {
-        "name": "巡检主记录ID",
-        "sourceField": "id",
-        "dataKey": "id",
-        "description": "主键"
-      },
-      {
         "name": "表单类型",
         "sourceField": "table_name",
         "dataKey": "tn",
@@ -2017,6 +2011,12 @@ window.PAGES = [
     ],
     "detailMode": "drawer",
     "detailFields": [
+      {
+        "name": "巡检主记录ID",
+        "sourceField": "id",
+        "dataKey": "id",
+        "description": "主键"
+      },
       {
         "name": "表编码",
         "sourceField": "table_id",
@@ -3844,6 +3844,12 @@ window.PAGES = [
         "match": "按源分类查询"
       },
       {
+        "name": "食安分类",
+        "type": "下拉树",
+        "default": "全部",
+        "match": "按五级分类查询"
+      },
+      {
         "name": "是否有溯源卡",
         "type": "下拉枚举",
         "default": "全部",
@@ -5236,6 +5242,10 @@ window.PAGES = [
             "name": "物料名称"
           },
           {
+            "name": "食安分类",
+            "description": "五级分类路径，以 - 分隔"
+          },
+          {
             "name": "供应商能力清单状态"
           },
           {
@@ -5263,7 +5273,7 @@ window.PAGES = [
             "name": "更新时间"
           }
         ],
-        "note": ""
+        "note": "食安分类按五级路径展示，暂无正式分类的已知原料使用演示分类。"
       }
     ],
     "actions": [

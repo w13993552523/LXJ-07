@@ -100,6 +100,7 @@ function sample(name,i,p){
   const fields=lossDemoFields(i);
   if(Object.hasOwn(fields,name))return fields[name];
  }
+ if(p.id==='material'&&name==='食安分类')return '';
  if(p.id==='reverse'&&name==='溯源报告编码')return 'DR20260928'+code;
  if(name==='关联菜品报告编码')return 'DR20260928'+code;
  if(name==='半成品编码')return '30000'+j;
@@ -350,6 +351,7 @@ function tableHTML(p,rows,fields=p.columns,main=false){
 }
 function control(f,v='',readonly=false,scope='filter'){
  if(scope==='filter'&&page().id==='complaint'&&f.name===complaintCategoryFilter)return complaintCategoryControl(f,v);
+ if(scope==='filter'&&page().id==='material'&&f.name==='食安分类')return materialSafetyCategoryControl(f,v);
  const name=f.name,opts=page().id==='event'&&name==='工单类型'
   ?[...new Set(records(page()).flatMap(r=>eventTypeLabels(r[name])))]
   :options(name,page());
@@ -386,7 +388,11 @@ function filteredRows(p){
    if(p.id===warehouseMappingId&&warehouseMappingAreaFields.includes(name))return warehouseMappingAreaMatches(r,state.filters);
    if(p.id==='complaint'&&name===complaintCategoryFilter){
     const actual=complaintCategoryPath(r);
-    return readComplaintCategory(val).every((label,i)=>actual[i]===label);
+    return readCategoryPath(val).every((label,i)=>actual[i]===label);
+   }
+   if(p.id==='material'&&name==='食安分类'){
+    const actual=materialSafetyPath(r);
+    return readCategoryPath(val).every((label,i)=>actual[i]===label);
    }
    if(p.id==='event'&&name==='工单类型')return eventTypeLabels(r[name]).includes(val);
    if(p.id==='public-report'&&['原料编码','原料名称','原料批次号','供应商编码','供应商名称','关联原料报告编码'].includes(name))return publicScopeMatches(r);
@@ -789,41 +795,53 @@ function complaintCategoryPath(record){
  const missing=values.findIndex(value=>!value||value==='—');
  return missing<0?values:values.slice(0,missing);
 }
-function readComplaintCategory(value){
+function readCategoryPath(value){
  try{
   const path=JSON.parse(value);
   if(Array.isArray(path)&&path.every(label=>typeof label==='string'))return path;
  }catch{}
  return [];
 }
-function complaintCategoryControl(field,value){
- const selected=readComplaintCategory(value),selectedValue=JSON.stringify(selected);
- const rows=records(page()),tree=new Map();
- for(const row of rows){
+function categoryTreeControl(field,value,paths,{label,action,separator=' / ',note=''}){
+ const selected=readCategoryPath(value),selectedValue=JSON.stringify(selected),tree=new Map();
+ for(const path of paths){
   let children=tree;
-  for(const label of complaintCategoryPath(row)){
-   if(!children.has(label))children.set(label,new Map());
-   children=children.get(label);
+  for(const part of path){
+   if(!children.has(part))children.set(part,new Map());
+   children=children.get(part);
   }
  }
- const option=(label,path)=>{
+ const option=(name,path)=>{
   const key=JSON.stringify(path);
-  return btn(label,'complaint-category-select','text',`type="button" data-category-path="${esc(key)}" aria-pressed="${key===selectedValue}"`);
+  return btn(name,action,'text',`type="button" data-category-path="${esc(key)}" aria-pressed="${key===selectedValue}"`);
  };
- const branches=(children,parent=[])=>`<ul>${Array.from(children,([label,nested])=>{
-  const path=[...parent,label],expanded=path.every((part,i)=>part===selected[i]);
-  return `<li>${nested.size?`<details ${expanded?'open':''}><summary>${esc(label)}</summary>
-   <ul><li>${option('筛选全部'+label,path)}</li></ul>${branches(nested,path)}</details>`:option(label,path)}</li>`;
+ const branches=(children,parent=[])=>`<ul>${Array.from(children,([name,nested])=>{
+  const path=[...parent,name],expanded=path.every((part,i)=>part===selected[i]);
+  return `<li>${nested.size?`<details ${expanded?'open':''}><summary>${esc(name)}</summary>
+   <ul><li>${option('筛选全部'+name,path)}</li></ul>${branches(nested,path)}</details>`:option(name,path)}</li>`;
  }).join('')}</ul>`;
- const label=selected.join(' / ')||'全部分类';
- return `<details class="complaint-category-picker">
-  <summary id="f-${esc(field.name)}" class="complaint-category-trigger" aria-label="客诉分类，${esc(label)}"><span>${esc(label)}</span></summary>
+ const current=selected.join(separator)||'全部分类';
+ return `<details class="complaint-category-picker ${field.name==='食安分类'?'material-safety-category-picker':''}" data-category-label="${esc(label)}" data-category-separator="${esc(separator)}">
+  <summary id="f-${esc(field.name)}" class="complaint-category-trigger" aria-label="${esc(label)}，${esc(current)}"><span>${esc(current)}</span></summary>
   <input type="hidden" data-field="${esc(field.name)}" value="${esc(selectedValue)}">
-  <div class="complaint-category-options" aria-label="客诉分类选项">
-   ${rows.length&&rows.every(row=>!row._sourceSample)?'<p class="muted">演示分类</p>':''}
-   ${option('全部分类',[])}${tree.size?branches(tree):'<p class="muted">暂无客诉分类</p>'}
+  <div class="complaint-category-options" aria-label="${esc(label)}选项">
+   ${note?`<p class="muted">${esc(note)}</p>`:''}
+   ${option('全部分类',[])}${tree.size?branches(tree):`<p class="muted">暂无${esc(label)}</p>`}
   </div>
  </details>`;
+}
+function complaintCategoryControl(field,value){
+ const rows=records(page());
+ return categoryTreeControl(field,value,rows.map(complaintCategoryPath),{
+  label:'客诉分类',action:'complaint-category-select',note:rows.length&&rows.every(row=>!row._sourceSample)?'演示分类':''
+ });
+}
+function materialSafetyCategoryControl(field,value){
+ const rows=records(page());
+ return categoryTreeControl(field,value,rows.map(materialSafetyPath),{
+  label:'食安分类',action:'material-safety-category-select',separator:'-',
+  note:rows.some(r=>!sourceMaterialSafetyPath(r).length&&materialSafetyPath(r).length)?'演示分类，正式分类以源系统为准。':''
+ });
 }
 function normalizeComplaint(r){
  // Replace the older generic demo classification values while preserving source categories.
@@ -1923,14 +1941,14 @@ document.addEventListener('click',e=>{
  if(act==='categories'){openKnowledgeCategories();return}
  if(act==='category-rename'||act==='category-delete'){openKnowledgeCategories(act==='category-rename'?'rename':'delete',el.dataset.category);return}
  if(act==='category-confirm'){saveKnowledgeCategory();return}
- if(act==='complaint-category-select'){
+ if(act==='complaint-category-select'||act==='material-safety-category-select'){
   const picker=el.closest('.complaint-category-picker');
   const trigger=$('.complaint-category-trigger',picker);
   const value=el.dataset.categoryPath;
-  const label=displayTerms(readComplaintCategory(value).join(' / ')||'全部分类');
+  const label=displayTerms(readCategoryPath(value).join(picker.dataset.categorySeparator)||'全部分类');
   $('input[type=hidden]',picker).value=value;
   $('span',trigger).textContent=label;
-  trigger.setAttribute('aria-label','客诉分类，'+label);
+  trigger.setAttribute('aria-label',picker.dataset.categoryLabel+'，'+label);
   $$('[data-category-path]',picker).forEach(option=>option.setAttribute('aria-pressed',String(option===el)));
   picker.open=false;
   trigger.focus();

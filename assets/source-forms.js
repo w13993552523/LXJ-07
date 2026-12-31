@@ -165,8 +165,41 @@ function nameFromBusinessCode(kind, code, demo) {
  return '名称未提供';
 }
 
+// The demo taxonomy is shared by material filtering and supplier supply records.
+const materialSafetyDemoCategories=[
+ [/鸡蛋/,'动物性原料-蛋类-禽蛋类-鲜蛋-鸡蛋'],
+ [/活禽|活鸡/,'动物性原料-畜禽类-家禽类-鸡类-活鸡'],
+ [/鸡/,'动物性原料-畜禽类-家禽类-鸡类-鸡肉'],
+ [/黑千层|牛百叶/,'动物性原料-畜禽类-畜类-牛副产品-牛百叶'],
+ [/香菇/,'植物性原料-蔬菜类-食用菌-菇类-香菇'],
+ [/稻米|大米/,'植物性原料-粮油类-谷物类-稻米类-大米'],
+ [/黄豆|大豆/,'植物性原料-粮油类-豆类-大豆类-黄豆']
+];
+
+function sourceMaterialSafetyPath(record){
+ const value=record['食安分类'];
+ const parts=Array.isArray(value)?value:String(value??'').split('-');
+ return parts.map(label=>String(label).trim()).filter(label=>label&&label!=='—').slice(0,5);
+}
+
+function materialSafetyPath(record){
+ const source=sourceMaterialSafetyPath(record);
+ if(source.length)return source;
+ const name=record['原料名称']||record['物料名称']||'';
+ return materialSafetyDemoCategories.find(([pattern])=>pattern.test(name))?.[1].split('-')||[];
+}
+
+function supplierMaterialSafetyPath(record){
+ const source=sourceMaterialSafetyPath(record);
+ if(source.length)return source;
+ const code=record['原料编码']||record['物料编码'];
+ const master=code&&records(PAGES.find(p=>p.id==='material')).find(r=>r['原料编码']===code);
+ return materialSafetyPath(master||record);
+}
+
 function businessFieldValue(p, fields, record, label) {
  const existing=sourceValue(record[label]);
+ if(p.id==='supplier'&&label==='食安分类')return supplierMaterialSafetyPath(record).join('-')||'—';
  if(p.id==='store'&&label==='日志状态'){
   const code=existing==='—'?'0':String(existing);
   return Object.hasOwn(storeLogStatuses,code)?`${code} · ${storeLogStatuses[code]}`:existing;
