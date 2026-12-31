@@ -496,11 +496,6 @@ window.PAGES = [
         "note": "可能多个，逗号隔开"
       },
       {
-        "name": "原料溯源报告",
-        "description": "关联当前菜品报告的原料逆向溯源报告",
-        "note": "可能多个，点击查看"
-      },
-      {
         "name": "供应商模板编码"
       },
       {
@@ -1816,12 +1811,6 @@ window.PAGES = [
     ],
     "columns": [
       {
-        "name": "巡检主记录ID",
-        "sourceField": "id",
-        "dataKey": "id",
-        "description": "主键"
-      },
-      {
         "name": "表单类型",
         "sourceField": "table_name",
         "dataKey": "tn",
@@ -2022,6 +2011,12 @@ window.PAGES = [
     ],
     "detailMode": "drawer",
     "detailFields": [
+      {
+        "name": "巡检主记录ID",
+        "sourceField": "id",
+        "dataKey": "id",
+        "description": "主键"
+      },
       {
         "name": "表编码",
         "sourceField": "table_id",
@@ -3849,6 +3844,12 @@ window.PAGES = [
         "match": "按源分类查询"
       },
       {
+        "name": "食安分类",
+        "type": "下拉树",
+        "default": "全部",
+        "match": "按五级分类查询"
+      },
+      {
         "name": "是否有溯源卡",
         "type": "下拉枚举",
         "default": "全部",
@@ -5241,6 +5242,10 @@ window.PAGES = [
             "name": "物料名称"
           },
           {
+            "name": "食安分类",
+            "description": "五级分类路径，以 - 分隔"
+          },
+          {
             "name": "供应商能力清单状态"
           },
           {
@@ -5268,7 +5273,7 @@ window.PAGES = [
             "name": "更新时间"
           }
         ],
-        "note": ""
+        "note": "食安分类按五级路径展示，暂无正式分类的已知原料使用演示分类。"
       }
     ],
     "actions": [
@@ -5631,7 +5636,8 @@ window.PAGES = [
             "name": "创建用户"
           },
           {
-            "name": "附件地址"
+            "name": "附件地址",
+            "imagePreview": true
           },
           {
             "name": "工厂"
@@ -6953,8 +6959,39 @@ window.PAGES = [
       {
         "name": "门店工作日志",
         "mode": "table",
-        "fields": [],
-        "note": "工作日志字段待 BOH 接口清单提供。"
+        "fields": [
+          {
+            "name": "日志状态",
+            "description": "默认0，0=未完成，1=已完成，2=逾期补交，3=已休息"
+          },
+          {
+            "name": "创建时间"
+          },
+          {
+            "name": "ID"
+          },
+          {
+            "name": "值班人员工ID"
+          },
+          {
+            "name": "排班日期"
+          },
+          {
+            "name": "班次ID"
+          },
+          {
+            "name": "门店编码"
+          },
+          {
+            "name": "门店类型"
+          },
+          {
+            "name": "更新时间"
+          },
+          {
+            "name": "操作人名称"
+          }
+        ]
       }
     ],
     "actions": [
@@ -7666,6 +7703,15 @@ window.PAGES = [
         "mode": "table",
         "search": false,
         "fields": [
+          {
+            "name": "原料编码"
+          },
+          {
+            "name": "原料名称"
+          },
+          {
+            "name": "原料批次"
+          },
           {
             "name": "退货原因编码"
           },
